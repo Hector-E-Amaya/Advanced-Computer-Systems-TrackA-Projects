@@ -31,5 +31,7 @@ if "$PY" "$W/a/scripts/process.py" "$W/a" >/dev/null 2>&1; then ok "h8_maxalloc.
 printf 'a,b\n1,2\n' >"$W/a/data/raw/b2_29991231T000000Z/other.csv"
 if "$PY" "$W/a/scripts/process.py" "$W/a" >"$W/out2.txt" 2>&1; then no "unknown CSV header is refused"
 else grep -q "unknown CSV header" "$W/out2.txt" && ok "unknown CSV header is refused" || no "unknown CSV header is refused (wrong error)"; fi
+if "$PY" "$A1/../tools/results_tables.py" "$A1" --check >/dev/null; then ok "reports/RESULTS_TABLES.md matches data/processed/"
+else no "reports/RESULTS_TABLES.md matches data/processed/ (rerun tools/results_tables.py)"; fi
 echo "test_process: $pass/$total passed"
 [ "$pass" -eq "$total" ]

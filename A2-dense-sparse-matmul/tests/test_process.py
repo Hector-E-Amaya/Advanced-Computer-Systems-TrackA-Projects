@@ -74,5 +74,10 @@ if len(sys.argv) == 3:
     match = cm == names and filecmp.cmpfiles(a, committed, names, shallow=False)[0] == names
     check(match, f"reprocessing the raw data reproduces the committed {committed}")
 
+# reports/RESULTS_TABLES.md must be the current rendering of data/processed/
+rt = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "tools", "results_tables.py"),
+                     os.path.join(HERE, ".."), "--check"], capture_output=True, text=True)
+check(rt.returncode == 0, "reports/RESULTS_TABLES.md matches data/processed/ (tools/results_tables.py --check)")
+
 print(f"test_process: {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)

@@ -97,7 +97,7 @@ unplanned real bug replaces them if one occurs.
 | Synchronization comparison: coarse baseline plus second strategy, design reasoning | 25 | E2, E3; report section on design |
 | Stress, race detection and false-sharing tests | 20 | E1 (stress, TSan, Helgrind, mutants), E4 |
 | Experimental rigor: thread scaling, counters, repetitions, scripts | 20 | E2 to E7, `scripts/`, `data/` |
-| Analysis and insight: contention, coherence, Amdahl | 25 | `reports/A4_REPORT.md` |
+| Analysis and insight: contention, coherence, Amdahl | 25 | `reports/REPORT.md` |
 | Report and AI use | 15 | report, README, `reports/AI-USE.md` |
 
 ## Risks

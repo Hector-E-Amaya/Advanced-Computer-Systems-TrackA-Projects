@@ -1,54 +1,78 @@
-# A4: Concurrent Data Structures and Memory Coherence
+# Project A4: Concurrent Data Structures and Memory Coherence (submission)
+ECSE 4320/6320 Advanced Computer Systems, Track A project (130 points).
 
-Cover page and rubric map. Start with the report:
-[reports/A4_REPORT.md](reports/A4_REPORT.md). The plan is in
-[OVERVIEW.md](OVERVIEW.md), and the hypotheses, frozen before any data,
-are in [reports/HYPOTHESES.md](reports/HYPOTHESES.md).
+A hash table (separate chaining, integer keys and values, `insert` /
+`find` / `erase`) behind one global lock, the PDF's mandatory baseline,
+compared with the same table behind lock striping (1024 stripes), plus
+reader-writer, unpadded-stripe and shared-count variants. Measured on an
+Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
+16.2, with Intel VTune for the hardware counters (Linux `perf` is not
+available on Windows).
 
-| Rubric item (PDF, points) | Where |
-| --- | --- |
-| Correctness and implementation (25): operations correct under concurrency; invariants documented | [src/ht.c](src/ht.c) header (invariants I1-I5, lock order, deadlock avoidance, memory safety), [src/ht.h](src/ht.h); [tests/](tests/) (59 table checks, 5 mutants); the runner's correctness gate after every timed repetition; report section 5 |
-| Synchronization comparison (25): coarse baseline plus second strategy with design reasoning | coarse (one global lock) vs. lock striping (1024 stripes), plus reader-writer, unpadded and shared-count variants; report sections 1, 4.1-4.3 |
-| Stress/race/false-sharing tests (20) | randomized multi-thread stress vs. a reference and a sequential replay; ThreadSanitizer and Helgrind (Linux); false sharing: padded vs. unpadded counters (E4a) and stripes (E4b); report sections 4.4, 4.5, 5 |
-| Experimental rigor (20): thread scaling, counters, repetitions, scripts | 1/2/4/8 threads, pinned; 7-14 interleaved repetitions with the spread rule; background-load flags; [scripts/](scripts/); hardware counters from an elevated VTune run (E7, report 4.9); report section 2 |
-| Analysis and insight (25): contention, coherence, Amdahl | report section 4 (Karp-Flatt, coherence hot spots, the two-cluster finding), 6 (a bug AI code could miss), 7 (where a technique does not help) |
-| Report and AI-use quality (15) | the report, [plots/](plots/), this README, [reports/AI-USE.md](reports/AI-USE.md) |
+**Report: [reports/REPORT.md](reports/REPORT.md)**
 
-| Also | Where |
-| --- | --- |
-| Environment capture | [env.txt](env.txt) |
-| Raw data (never edited), with `meta.txt` | [data/raw/b2_20261211T161939Z/](data/raw/b2_20261211T161939Z/) (sweep), [data/raw/vt_20261211T191122Z/](data/raw/vt_20261211T191122Z/) (VTune, E7) |
-| Processed data and verdicts | [data/processed/](data/processed/) (from `scripts/process.py`; `e7_*.csv` from `scripts/process_vtune.py`) |
+## Deliverables
+| Deliverable (PDF) | Where |
+|---|---|
+| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
+| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [env.txt](env.txt) |
+| Hypothesis-driven experiments | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in 578a4f0, before any measurement); scored in REPORT section 7 |
+| Invariants, lock ordering, deadlock avoidance, memory-safety assumptions | [src/ht.c](src/ht.c) header; REPORT section 2 |
+| Correctness and sanity checks | `tests/test_a4.c` (59 checks), 5 mutants, the runner's invariant gate after every timed repetition; REPORT sections 2 and 4.1 |
+| Negative / failure case | REPORT section 6.2 (catalog of every case) |
+| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
+| Plots and tables | `plots/` (7 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
+| Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
 
-## Build and test
+## Required experiments and analysis
+| PDF item | Plot / evidence | Report |
+|---|---|---|
+| Coarse-grained baseline (one global lock) and a second strategy (lock striping) | `plots/e2_throughput.png`, `plots/e2_speedup.png`, `e2_scaling.csv` | sections 2, 3.1, 3.2 |
+| Randomized multi-thread stress compared with a sequential reference | `tests/test_a4.c` (overlapping-key and disjoint-partition stress) | section 4.1 |
+| ThreadSanitizer / Helgrind | `tests/run_tests.sh` (Linux build) | section 4.1 |
+| False sharing: padded vs unpadded counters and stripe metadata | `plots/e4a_counters.png`, `plots/e4b_e5_ratios.png`, `e4a_counters.csv`, `e4b_padding.csv` | sections 4.2, 4.3 |
+| Lookup-only, insert-only, update-heavy, mixed 70/30 workloads | `e2_scaling.csv` | sections 3.1, 3.2 |
+| Dataset sizes 10^4 to 10^6 keys | `e2_scaling.csv` (10^4, 10^5, 10^6) | sections 3.1, 3.2 |
+| Thread scaling 1, 2, 4, 8 (8 = every logical CPU) | `plots/e2_speedup.png` | section 3 |
+| Throughput, speedup, p95/p99 latency | `e2_scaling.csv`, `plots/e6_latency.png`, `e6_latency.csv` | sections 3, 5.3 |
+| LLC misses, cycles, coherence counters | `e7_counters.csv`, `e7_verdicts.csv` (VTune) | section 5.2 |
+| Why the fine-grained design helps or hurts; contention points and coherence hot spots | `plots/e3_rwlock.png`, `e5_gsize.csv`, `e7_counters.csv` | sections 3, 5 |
+| Amdahl's law and coherence reasoning | Karp-Flatt in `e2_scaling.csv` | sections 3.1, 3.2, 5.2 |
+| One concurrency bug AI-generated code could easily miss | mutants in `src/ht.c`, `tests/test_a4.c` | section 6.1 |
 
-From this folder in Git Bash (MSYS2 gcc and Python 3 on PATH), or on Linux:
+## Rubric map (130 points)
+| Category | Where |
+|---|---|
+| Correctness and implementation (25) | REPORT section 2; `src/ht.c` header; `tests/` |
+| Synchronization comparison (25) | REPORT section 3 |
+| Stress/race/false-sharing tests (20) | REPORT section 4 |
+| Experimental rigor (20) | REPORT section 1 (configuration, controls, run checks); counters in section 5.2; `scripts/`, `tests/` |
+| Analysis and insight (25) | REPORT section 5 (contention, coherence, Amdahl), with 3.1 and 3.2 |
+| Report and AI-use quality (15) | REPORT section 6, [reports/AI-USE.md](reports/AI-USE.md); limitations in section 8 |
 
-    bash scripts/build.sh              # build/a4bench, build/test_a4
-    bash tests/run_tests.sh            # every check, the 5 mutants, and on Linux TSan and Helgrind
-    bash tests/run_tests.sh --quick    # without mutants and race detectors
+## Layout
+- `src/` `ht.c` / `ht.h` (the table, its invariants and lock order), `a4bench.c` (plan-driven runner), `pool.c` (pinned thread pool), `plat_*.c` (Windows and POSIX layers)
+- `tests/` `test_a4.c` (table checks, stress, mutants), `run_tests.sh` (whole suite; ThreadSanitizer and Helgrind on Linux), `test_process.py`, `test_process_vtune.py`
+- `scripts/` build, plans, the measurement run, VTune run (administrator), processing, plots
+- `data/raw/` `b2_20261211T161939Z/` (the sweep, with `meta.txt`), `vt_20261211T191122Z/` (VTune, E7)
+- `data/processed/` processed tables and verdicts
+- `plots/` figures used by the report
+- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `OVERVIEW.md` the plan approved before any code; `env.txt` the environment capture
 
-## Run the measurements
-
-Laptop on AC power and left alone for about 7 minutes; no elevation:
-
-    bash scripts/run_batch2.sh
-
-This writes `data/raw/b2_<time>/` (seed 4004, with `meta.txt`, and the R4
-rerun of any load-hit point).
-
-## Process and plot
-
-    python scripts/process.py data/raw/b2_20261211T161939Z data/processed
-    python scripts/plots.py data/processed plots
-    python tests/test_process.py data/raw/b2_20261211T161939Z data/processed
-
-Hardware counters (E7). The measurement needs an elevated Git Bash and
-VTune (`bash scripts/run_vtune.sh`, or `tools/run_vtune_all.sh` from the
-repository root); processing does not:
-
-    python scripts/process_vtune.py data/raw/vt_20261211T191122Z data/processed
-    python tests/test_process_vtune.py data/raw/vt_20261211T191122Z data/processed
-
-The `.vtune.log` files of that run stayed on the laptop; their SHA-256
-values are in [reports/AI-USE.md](reports/AI-USE.md) (E7 section).
+## Reproduce (Git Bash with MSYS2 gcc and Python 3; Intel VTune for counters)
+```bash
+bash scripts/build.sh              # build/a4bench, build/test_a4
+bash tests/run_tests.sh            # every check, the 5 mutants; on Linux also ThreadSanitizer and Helgrind
+bash tests/run_tests.sh --quick    # without mutants and race detectors
+bash scripts/run_batch2.sh         # the sweep: AC power, machine idle, about 7 minutes -> data/raw/b2_<time>/
+bash scripts/run_vtune.sh          # ADMIN Git Bash only: E7 counters (or tools/run_vtune_all.sh from the repository root)
+python scripts/process.py data/raw/b2_20261211T161939Z data/processed
+python scripts/process_vtune.py data/raw/vt_20261211T191122Z data/processed
+python scripts/plots.py data/processed plots
+python ../tools/results_tables.py .  # reports/RESULTS_TABLES.md
+python tests/test_process.py data/raw/b2_20261211T161939Z data/processed
+python tests/test_process_vtune.py data/raw/vt_20261211T191122Z data/processed
+```
+The VTune progress logs (`*.vtune.log`) of the counter run stayed on the
+laptop; no number is taken from them.
