@@ -1,0 +1,13 @@
+run: b2_20261211T114509Z
+commit: ae8c492eb22cc872587cb523c635af5bbf524127
+start_utc: 2026-12-11T11:45:09Z
+uptime: 00:52:03.0752361
+free_kb: 1929704
+processes: 255
+power: AC (BatteryStatus=2)
+elevated: True
+large_pages: shared pool Global\A1LargePagePool (256 MiB)
+holder: OK Global\A1LargePagePool holding 256 MiB of 2 MiB pages uptime_s=18
+load_before: 2 2 2 
+plan m1_h1_rerun: seed 1001, sha256 3f81baa9e469f234c1cd4b5eab7180b365f2a209fa05f44698d03400d3007f48
+end_utc: 2026-12-11T11:45:24Z

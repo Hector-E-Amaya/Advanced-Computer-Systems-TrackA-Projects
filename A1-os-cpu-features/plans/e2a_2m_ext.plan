@@ -1,0 +1,11 @@
+# H7 extension (Batch 3, AI-USE B3-1): the planned 2 MiB series ends at N = 64, one size
+# after the expected knee (32,48], so rule 7 (a knee must stay above the plateau at the
+# next two N) cannot confirm it. Same design as e2a_tlb.plan's 2 MiB lines, one run,
+# N = 8 ... 96 (96 x 2 MiB = 192 MiB, inside the 256 MiB pool).
+--exp E2a2x_2m_n8 --kernel chase --configs 2m:page,2m:packed --n 8 --places alone
+--exp E2a2x_2m_n16 --kernel chase --configs 2m:page,2m:packed --n 16 --places alone
+--exp E2a2x_2m_n24 --kernel chase --configs 2m:page,2m:packed --n 24 --places alone
+--exp E2a2x_2m_n32 --kernel chase --configs 2m:page,2m:packed --n 32 --places alone
+--exp E2a2x_2m_n48 --kernel chase --configs 2m:page,2m:packed --n 48 --places alone
+--exp E2a2x_2m_n64 --kernel chase --configs 2m:page,2m:packed --n 64 --places alone
+--exp E2a2x_2m_n96 --kernel chase --configs 2m:page,2m:packed --n 96 --places alone

@@ -1,0 +1,12 @@
+# Allocation repeatability (Batch 3, AI-USE B3-2): the 4 KiB point at N = 1536 measured
+# 5.74 ns in e2a_tlb and 9.41 ns alone in interaction (each run tight, spread <= 12%).
+# Each group below gets its own 4 KiB buffer (different physical pages), interleaved
+# in one run, to show how much the value depends on the allocation.
+--exp Rep_E2a_4k_n1536_a --kernel chase --configs 4k:page,2m:packed --n 1536 --places alone
+--exp Rep_E2a_4k_n1536_b --kernel chase --configs 4k:page,2m:packed --n 1536 --places alone
+--exp Rep_E2a_4k_n1536_c --kernel chase --configs 4k:page,2m:packed --n 1536 --places alone
+--exp Rep_E2a_4k_n1536_d --kernel chase --configs 4k:page,2m:packed --n 1536 --places alone
+--exp Rep_E2a_4k_n6144_a --kernel chase --configs 4k:page,2m:packed --n 6144 --places alone
+--exp Rep_E2a_4k_n6144_b --kernel chase --configs 4k:page,2m:packed --n 6144 --places alone
+--exp Rep_E2a_4k_n6144_c --kernel chase --configs 4k:page,2m:packed --n 6144 --places alone
+--exp Rep_E2a_4k_n6144_d --kernel chase --configs 4k:page,2m:packed --n 6144 --places alone

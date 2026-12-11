@@ -1,0 +1,8 @@
+# Rule 9 reruns (Batch 3): points whose busy-flagged repetitions could move the median
+# (spread >= 5% and fewer than 3 unflagged repetitions, or moved >= 5%) in
+# b2_20261211T112129Z and b2_20261211T114509Z. Whole groups, so test and control stay
+# in the same run. Originals are kept; data/processed/rule9_rerun.csv compares them.
+--exp R9_E2a_4k_n8 --kernel chase --configs 4k:page,2m:packed --n 8 --places alone
+--exp R9_E2a_4k_n256 --kernel chase --configs 4k:page,2m:packed --n 256 --places alone
+--exp R9_E2a_4k_n512 --kernel chase --configs 4k:page,2m:packed --n 512 --places alone
+--exp R9_H1_fma_tp --kernel fma_tp --places alone,sibling,other

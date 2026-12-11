@@ -18,14 +18,21 @@
 # --check runs the pre-checks only and measures nothing.
 # --plans runs only the named plans (each with its fixed seed below), e.g.
 # --plans m1_h1_rerun for the H1 rerun after B1-11.
+# --h8 also records H8 late in the session: the largest single 2 MiB-page
+# buffer and the number of separate 2 MiB pages Windows itself can supply
+# (pool disabled, A1_POOL_NAME=none), up to 1024 MiB, into h8_maxalloc.csv.
 set -euo pipefail
+# Never stop silently (B2-1): name the failing line and command.
+trap 'echo "run_batch2: stopped at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 check_only=0
 only=""
-usage() { echo "usage: run_batch2.sh [--check] [--plans A,B]" >&2; exit 2; }
+h8=0
+usage() { echo "usage: run_batch2.sh [--check] [--plans A,B] [--h8]" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) check_only=1; shift ;;
     --plans) [ $# -ge 2 ] || usage; only="$2"; shift 2 ;;
+    --h8) h8=1; shift ;;
     *) usage ;;
   esac
 done
@@ -34,7 +41,8 @@ cd "$A1"
 B="$A1/build"
 PLANS=(m1_smt e2a_tlb e2b_ws interaction)
 SEEDS=(1001 1002 1003 1004)
-declare -A SEED_OF=([m1_smt]=1001 [e2a_tlb]=1002 [e2b_ws]=1003 [interaction]=1004 [m1_h1_rerun]=1001)
+declare -A SEED_OF=([m1_smt]=1001 [e2a_tlb]=1002 [e2b_ws]=1003 [interaction]=1004 [m1_h1_rerun]=1001
+  [e2a_2m_ext]=1005 [rule9_rerun]=1006 [e2a_repeat]=1007)
 if [ -n "$only" ]; then
   PLANS=(); SEEDS=()
   IFS=, read -r -a sel <<<"$only"
@@ -97,6 +105,12 @@ for i in "${!PLANS[@]}"; do
     die "$p failed; see $out/$p.log"
   fi
 done
+if [ "$h8" = 1 ]; then
+  echo "run_batch2: h8 maxalloc (pool disabled) ..."
+  { A1_POOL_NAME=none "$B/a1bench.exe" maxalloc --max-mib 1024
+    A1_POOL_NAME=none "$B/a1bench.exe" maxalloc --chunks --max-mib 1024 | tail -n +2; } >"$out/h8_maxalloc.csv"
+  echo "h8: uptime $(pwsh_ '((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).ToString()')" >>"$meta"
+fi
 echo "end_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$meta"
 echo "run_batch2: done -> $out"
 wc -l "$out"/*.csv
