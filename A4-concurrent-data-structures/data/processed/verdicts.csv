@@ -1,0 +1,11 @@
+hypothesis,claim,measured,verdict,verdict_unflagged_only,load_sensitive
+H1,"coarse: S(2),S(4) <= 1.0 at 1e4,1e5; S(4) <= 1.3 at 1e6","lookup S(2)/S(4) 1e4 0.894/0.657, 1e5 0.889/0.702, 1e6 S(4) 0.846; insert S(2)/S(4) 1e4 0.664/0.404, 1e5 0.8/0.53, 1e6 S(4) 0.906; update S(2)/S(4) 1e4 0.82/0.577, 1e5 0.915/0.659, 1e6 S(4) 0.871; mixed S(2)/S(4) 1e4 0.792/0.576, 1e5 0.913/0.681, 1e6 S(4) 0.868",confirmed,confirmed,0
+H2,striped: S(4) >= 2.5 at 1e6 (all); lookup S(4) at 1e4 <= 2.5 and below 1e6,lookup 1e6 S(4) 3.37; insert 1e6 S(4) 2.18; update 1e6 S(4) 3.22; mixed 1e6 S(4) 3.34; lookup S(4) 1e4 3.41 vs 1e6 3.37,falsified,falsified,0
+H3,striped lookup 1e6: 4 -> 8 threads gains >= 15%,gain 0.248,confirmed,confirmed,0
+H4,lookup: coarse_rw S(4) <= 1.5; striped >= 2x coarse_rw (4T); rw faster than coarse at 1e6,"10000: rw S(4) 0.499, rw/striped 6.74; 100000: rw S(4) 0.56, rw/striped 5.66; 1000000: rw S(4) 1.1, rw/striped 3; 1e6 4T rw/coarse 0.77",confirmed,confirmed,0
+H5,atomic same-line >= 3x (2 and 4 cores); SMT <= 1.5x; 128 vs 64 within 10%; plain <= 1.5x,atomic 2 cores 8/64 4.5; atomic 4 cores 8/64 9.42; atomic smt 8/64 0.951; atomic 2 cores 128/64 1.02; plain 2 cores 8/64 1.08; plain 4 cores 8/64 1.1,confirmed,confirmed,0
+H6,update 1e5 4T: unpadded/padded >= 1.15 at S=16; within 5% at S=1024,S=16 1.28; S=1024 1.11,falsified,confirmed,1
+H7,1e5: gsize/striped update 4T >= 1.20; lookup within 5% (all T); update 1T within 10%,update 4T 1.14; update 1T 1.07; lookup 1/2/4/8T 0.959/1.04/1/1.01,inconclusive,insufficient data,1
+H8,"e(4): coarse >= 0.8; striped 1e6 lookup,mixed <= 0.15; striped lookup 1e4 >= 0.15",coarse min 1.14; striped 1e6 lookup 0.0625 mixed 0.0662; striped lookup 1e4 0.0571,inconclusive,inconclusive,0
+H9,mixed p99: coarse 1e4 4T/1T >= 5; striped 1e6 4T/1T <= 3; coarse 8T >= 4T,coarse 1e4 4T/1T 75.1; striped 1e6 4T/1T 1.17; coarse 1e4 8T/4T 2.52,confirmed,confirmed,0
+H10,"XSNP_FWD per op (E7, VTune)",not measured (E7 needs an elevated VTune run),not measured,not measured,0

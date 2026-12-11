@@ -103,3 +103,96 @@ with its verdict. Entries where the AI was wrong stay in the log.
 - A full dry run of the plan in the container (139 points that fit 4
   vCPUs, 2 repetitions, 10 ms) ran to completion with every gate passing.
   Its numbers are not used.
+
+### Batch 2: measurement run and gate (2026-12-11)
+
+- The first attempt did not start: the laptop went offline before
+  `run_batch2.sh` began. After Hector reconnected it, the run was started
+  through Remote Control on the idle laptop on AC power:
+  `data/raw/b2_20261211T161939Z/` (commit 578a4f0, seed 4004, 6.6 min,
+  188 points). The raw files were copied to the cloud clone as a
+  base64 archive, and every file's sha256 matched the laptop's.
+- Gate (`data/processed/checks.csv`): 1,848 rows, every plan point
+  present, 0 migrations, 0 correctness failures, no all-flagged point
+  (the R4 rerun was empty). 405 rows were load-flagged and 456 were
+  untestable (8 threads, or latency windows shorter than one 15.6 ms
+  tick).
+- **G4-1 (gate finding, kept and reported).** 75 throughput points still
+  spread more than 10% after the second set of repetitions. Looking at
+  them led to the two-cluster finding (report 4.7): in 4 update-heavy
+  points at 4 threads, the repetitions split into a fast and a slow
+  cluster. The slow cluster has one thread about 25% slower than the
+  others for the whole repetition, so ns/op and thread imbalance
+  correlate at r = 0.84-0.99. This was not pre-registered. It is reported
+  as a finding, with a processed table (`bimodal.csv`, `bimodal_reps.csv`),
+  and no point was dropped or rerun because of it.
+- **G4-2 (gate finding, reported).** 20 repetitions of 2 insert-only
+  points ran 60-99 ms, under the R2 target of 100 ms. The runner fixes
+  each point's operation count by calibration, and these points were
+  faster in the run than in calibration. They are kept and reported in
+  the report's limitations.
+
+### Batch 3: analysis and report (2026-12-11)
+
+- `scripts/process.py` (stdlib only, byte-identical output): every
+  processed table and the verdicts. `tests/test_process.py`: Karp-Flatt on
+  known values, the verdict rule, the R4 rerun replacement and refusal,
+  byte-identical reprocessing equal to the committed files, and every
+  CSV parsing with one column count.
+- **B4-3 (AI bug, caught by its own check).** The first `process.py`
+  wrote CSV rows by joining fields with commas and quoted only the
+  "measured" column by hand. The "claim" column of `verdicts.csv` also
+  contains commas (for example "S(2),S(4)"), so 3 of its rows had extra
+  columns, and any CSV reader would misread them. Fixed: rows go through
+  `csv.writer`. The new parse check fails on the old writer (negative
+  control, run once) and passes now. A1-A3's processed CSVs were checked
+  the same way and parse correctly.
+- **B4-4 (AI wording error, caught in review).** The first plot label
+  called thread imbalance "slowest / mean thread time"; the runner
+  computes slowest / fastest. The label and the report say
+  slowest / fastest.
+- The analysis that was **not** planned (the two-cluster split) is
+  marked as such in the report and in `process.py`.
+- `scripts/plots.py`: 7 figures, drawn only from `data/processed/`.
+- Report claims that are inferences rather than measurements are marked
+  as such: lock-line and bucket-line coherence costs (4.2), the SMT
+  machine-clear explanation (4.4), and the 8-thread coarse drop (4.1).
+  E7 (VTune) is the measurement that would test them.
+
+## Closing audit (2026-12-11)
+
+Hector asked that every audit check the work against what the PDF asks,
+not only its correctness (concern 1; `reports/REQUIREMENTS_AUDIT.md`).
+Method: a separate script (csv module and medians only, not
+`process.py`) recomputed from `data/raw/b2_20261211T161939Z/` every point
+median, flag count and unflagged median, every speedup, Karp-Flatt value
+and thread imbalance, every E4a, E4b and E5 ratio, every E6 percentile,
+the run-level checks, and the two-cluster split. 1,009 values were
+compared, with 0 mismatches. Every number in the report prose was then
+checked against the processed CSVs. The numbers not found there are
+derived and are stated as such (4 x 12.0 ns per thread; 1,250 and
+125,000 bucket lines = n / 8), or come from the tests (200,000
+operations, the mutant's count of 813).
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| A4-1 | `OVERVIEW.md` planned Helgrind as well as ThreadSanitizer, and the PDF names both, but only TSan had been run. | Helgrind (valgrind 3.22.0) added to `tests/run_tests.sh` on Linux. Stress tests clean (0 errors, 36 checks). Both data-race mutants are reported. Three adaptations, each stated in the script and the report: `--ops 2000` (Helgrind runs one thread at a time); `--fair-sched=yes` (without it, a thread spinning on `ht_size` starved the writer and T8 never finished); `--no-t8` (one `ht_size` holds 1024 locks and takes seconds under Helgrind). New `test_a4` options `--ops N` and `--no-t8`; bad values are refused (5 argument cases checked). |
+| A4-2 | Helgrind on the race-free mutants: silent on check-then-act. It reports "races" on the split read-write count, because it treats C11 atomic loads and stores (plain moves on x86) as plain accesses. Under Helgrind the stress tests pass with both mutants. | Report sections 5 and 6 state this. It strengthens the section 6 point: neither tool catches these bugs for the right reason; only the invariant checks do. |
+| A4-3 | `verdicts.csv` had 3 rows with extra columns (B4-3). | Fixed before the commit, with a parse check in `test_process.py` and a negative control. |
+| A4-4 | The repetitions under 100 ms were counted from raw data only. | `checks.csv` now has `reps_under_100ms` (20) and `points_with_reps_under_100ms` (2), and the report cites them. |
+| A4-5 | Report first drafts: "24 of 24" coarse points with S < 1 (there are 36); the SMT gain at 10^4 called "smaller" (it is +27% vs +24.8%, about the same); insert imbalance "2.4-3.6" (2.2-3.6); lookup ratio "within 4%" (4.2%); a p99 comparison "10-75x" mixing two baselines (10-34x against striped). | All corrected before the commit. |
+
+No verdict changed. The one requirement left partial is hardware
+counters (E7), which needs one elevated VTune run.
+
+### E7 counters: prepared, not yet run (2026-12-11)
+
+- `scripts/run_vtune.sh` (elevated; called by `tools/run_vtune_all.sh`,
+  which also runs A1's H13 counters, so Hector has one admin step). It
+  first checks each event name with a short run and keeps only those
+  VTune accepts. Each configuration runs twice (--reps 2 and 6), so the
+  per-operation counts can use the difference of the two runs. That
+  removes what the timed repetitions exclude (calibration, table build
+  and prefill). Rare events use a small sample-after value, because
+  VTune's counts are multiples of it. Not yet run: H10 stays
+  "not measured".

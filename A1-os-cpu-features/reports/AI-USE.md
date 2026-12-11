@@ -327,3 +327,15 @@ Relevance (Hector: does the work answer what the PDF asks?): every A1
 requirement and rubric item is quoted with its evidence in
 `reports/REQUIREMENTS_AUDIT.md`. All are answered. Counters cover a
 subset of runs (partial, stated). Nothing is off-target.
+
+### Follow-up: H13 counters (2026-12-11, during the A4 work)
+
+Hector asked for one bundled elevated step for the counters still
+missing. `scripts/run_vtune.sh --only H13` (called by
+`tools/run_vtune_all.sh` together with A4's E7) collects, for the 4 KiB
+chase at N = 6144 alone, with its sibling and with a co-runner on another
+core: page walks completed, cycles with a walk active, L3 misses, loads
+and the clock. The extra events are kept only if VTune accepts them, and
+a per-thread report is written, because the victim and the co-runner are
+threads of one process. Not yet run; the report's H13 paragraph stands
+until it is.

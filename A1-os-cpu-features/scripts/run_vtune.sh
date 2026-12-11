@@ -18,7 +18,8 @@
 # Raw VTune results go to build/vt/ (ignored by git); the per-run CSV
 # reports and a1bench CSVs go to the data folder.
 # --only A,B collects only the runs whose names start with A or B (e.g.
-# --only R10_fma_tp for the rerun after B1-11); the counters-work probe
+# --only R10_fma_tp for the rerun after B1-11, or --only H13 for the
+# per-placement page-walk counters at N = 6144); the counters-work probe
 # then is the first selected run.
 set -uo pipefail
 only=""
@@ -94,6 +95,44 @@ for p in alone sibling other; do
   collect "R10_fma_lat_$p" --kernel fma_lat --places "$p"
   collect "R10_chase64M_$p" --kernel chase --configs 2m:packed --bytes 64M --places "$p"
   collect "R10_stream64M_$p" --kernel stream --configs 4k --bytes 64M --places "$p"
+done
+# H13 follow-up (A1 report 4.7, closing audit): at N = 6144 the 4 KiB
+# chase slows almost as much with a co-runner on another core as with
+# its SMT sibling. Per placement, count page walks, cycles with a walk
+# active and L3 misses. The victim is the main thread and the co-runner
+# a second thread of the same process, so a per-thread report is written
+# as well as the per-process one; if VTune cannot group by thread, the
+# collection is kept in build/vt and can be reported again.
+EV13="$EV"
+if wanted H13; then
+  for e in DTLB_LOAD_MISSES.WALK_ACTIVE MEM_LOAD_RETIRED.L3_MISS; do
+    # keep an extra event only if VTune accepts it on this machine
+    if "$VT" -collect-with runsa -knob event-config="$e" -r "$res/probe_$e" -- \
+         "$B/a1bench.exe" run --exp probe --kernel chase --configs 4k:page --n 64 --places alone \
+         --reps 1 --seed 7 --out "$res/probe.csv" >"$res/probe_$e.log" 2>&1; then
+      EV13="$EV13,$e"
+      echo "H13 event ok: $e" >>"$meta"
+    else
+      echo "H13 event rejected: $e (log: build/vt/$id/probe_$e.log)" >>"$meta"
+    fi
+  done
+fi
+for p in alone sibling other; do
+  name="H13_4k_n6144_$p"
+  wanted "$name" || continue
+  if "$VT" -collect-with runsa -knob event-config="$EV13" -r "$res/$name" -- \
+       "$B/a1bench.exe" run --exp "$name" --kernel chase --configs 4k:page --n 6144 --places "$p" \
+       --reps 3 --seed 7 --out "$out/$name.csv" >"$out/$name.vtune.log" 2>&1 &&
+     "$VT" -report hw-events -r "$res/$name" -group-by process -format csv \
+       -csv-delimiter comma >"$out/$name.events.csv" 2>>"$out/$name.vtune.log"; then
+    ok=$((ok + 1))
+    echo "PASS $name"
+    "$VT" -report hw-events -r "$res/$name" -group-by thread -format csv -csv-delimiter comma \
+      >"$out/$name.threads.csv" 2>>"$out/$name.vtune.log" || echo "note: $name: no per-thread report (see log)"
+  else
+    fail=$((fail + 1))
+    echo "FAIL $name (see $out/$name.vtune.log)"
+  fi
 done
 [ $((ok + fail)) -gt 0 ] || die "--only $only selected no run"
 echo "end_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$meta"

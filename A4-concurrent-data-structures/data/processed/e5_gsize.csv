@@ -1,0 +1,9 @@
+workload,threads,striped_ns_per_op,gsize_ns_per_op,gsize_over_striped,flagged_reps
+lookup,1,49.91,47.84,0.9585,11
+lookup,2,25.66,26.78,1.044,6
+lookup,4,15.36,15.39,1.002,8
+lookup,8,10.72,10.86,1.013,0
+update,1,52.57,56.4,1.073,8
+update,2,31.85,33.08,1.039,9
+update,4,24.67,28.14,1.14,4
+update,8,17.66,25.16,1.424,0

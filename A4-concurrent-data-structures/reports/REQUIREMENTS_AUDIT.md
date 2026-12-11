@@ -1,0 +1,73 @@
+# A4 requirements audit: does the work answer what the PDF asks?
+
+Closing audit, 2026-12-11. Hector asked that every audit check that the
+work relates to what is asked, not only that it is correct (A4 concern 1).
+Each PDF requirement and rubric item is quoted with its evidence and a
+judgement: **answered**, **partial** (with the gap stated) or
+**missing**. Correctness findings are in `AI-USE.md`, "Closing audit".
+
+## Scope
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Choose one data structure: hash table, binary search tree, simplified B+ tree, or another approved indexed structure." | Separate-chaining hash table, `src/ht.c` | answered |
+| "It must support a small common API such as insert, find, and erase for integer keys and fixed-size values." | `ht_insert`, `ht_find`, `ht_erase` on 64-bit keys and values (`src/ht.h`) | answered |
+
+## Synchronization requirements
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Mandatory baseline: coarse-grained locking with one global mutex." | Strategy `coarse`: one SRWLOCK taken exclusively by every operation | answered. SRWLOCK is Windows' lightweight mutex; the same lock is used for every strategy. |
+| "Second strategy: fine-grained locking, lock striping, reader-writer locks, atomic/CAS-based design, or another approved method." | Lock striping (1024 stripes), plus a reader-writer variant (E3) | answered (two of the listed methods) |
+| "Document invariants, lock ordering, deadlock avoidance, and memory-safety assumptions." | `src/ht.c` header: invariants I1-I5, lock order (one stripe lock per operation; `size` in ascending order), why no cycle of waits can form, the no-free-until-destroy memory-safety argument; report section 1 | answered |
+
+## Correctness and stress testing
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Run randomized stress tests with multiple threads and compare final state to a sequential reference where possible." | `tests/test_a4.c` T6 (overlapping keys, per-key insert/erase accounting), T7 (disjoint partitions compared exactly with a sequential replay), at 2, 4 and 8 threads for every strategy; T4 random sequential vs a reference set | answered |
+| "Use ThreadSanitizer, Helgrind, or an equivalent race-detection tool when available; if unavailable, explain why and provide stronger stress tests." | ThreadSanitizer and Helgrind on the Linux build (`tests/run_tests.sh`), each with mutant controls. Neither tool exists for the Windows MinGW build, so on the laptop the stress tests and the per-repetition correctness gate are the checks (report section 5). | answered. Before the audit, Helgrind was planned in `OVERVIEW.md` but not run; it was added (AI-USE A4-1). |
+| "Include at least one false-sharing experiment by comparing padded vs. unpadded counters, buckets, or metadata." | E4a (per-thread counters 8/64/128 bytes apart, plain and atomic, cores and SMT siblings), E4b (padded vs unpadded stripe metadata at 16 and 1024 stripes); report 4.4, 4.5 | answered (two experiments) |
+
+## Workloads and evaluation
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Lookup-only, insert-only, erase-heavy or update-heavy, and mixed 70/30 read/write workloads." | All four (E2): lookup, insert, update (50/50 insert/erase), mixed 70/15/15 | answered |
+| "Dataset sizes from about 10^4 to 10^6 keys." | 10^4, 10^5, 10^6 for E2 (E3 lookup too); E3 mixed and E6 use 10^4 and 10^6; E4b and E5 use 10^5 | answered |
+| "Thread scaling: 1, 2, 4, 8, 16, or up to available cores." | 1, 2, 4, 8 (8 = every logical CPU; 16 is not possible on this machine) | answered |
+| "Metrics: throughput, speedup, p95/p99 latency where feasible, LLC misses, cycles, cache/coherence-related counters when available." | Throughput and speedup (`e2_scaling.csv`), p50/p95/p99 (`e6_latency.csv`). LLC misses, cycles and coherence counters: **not measured**. VTune is installed but needs an elevated run (E7, H10), which has not been done. | partial. The counters are "when available": the tool exists and could be run with one admin step. Until then, H10 is "not measured", and the coherence explanations are marked as inferences (report 4.2, 4.4, 8). |
+
+## Required analysis
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Explain why the fine-grained/atomic design helps or hurts relative to coarse locking." | Report 4.1 (why coarse fails: lock handoff per operation), 4.2 (why striping helps; where it stops: writes to shared bucket and node lines; insert-only), 4.3 (where the reader-writer lock hurts) | answered |
+| "Identify contention points and coherence hot spots." | The global lock word (4.1), the reader-writer lock word (4.3), packed stripes (4.5), the shared element count (4.6), bucket heads and nodes under striping (4.2), same-line counters (4.4) | answered. Without counters, the bucket- and node-line hot spot is inferred, not measured. |
+| "Use Amdahl's Law and cache-coherence reasoning to interpret scalability limits." | Karp-Flatt e(2), e(4) for every point (`e2_scaling.csv`); report 4.1 (e > 1: a growing handoff cost Amdahl has no term for), 4.2 (e > 0 with no serial section); H8 | answered |
+| "Discuss one concurrency bug, race, deadlock risk, or false-sharing issue that AI-generated code could easily miss." | Report section 6: the volatile-counter false-sharing benchmark that shows nothing (B4-1, measured on the laptop), two race-free bugs invisible to race detectors (mutants), and the benchmark's own false sharing (B4-2) | answered |
+
+## Common requirements
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "AI-use note: describe what AI helped with and what was independently tested or modified." | `reports/AI-USE.md` (decisions, concerns, every AI bug B4-1 to B4-4, test bugs, gate findings) | answered |
+| "Hypothesis-driven experiments: for each major experiment, state the expected trend before presenting results." | `reports/HYPOTHESES.md` (H1-H10, committed in 578a4f0 before the sweep) | answered |
+| "Controlled methodology: document hardware, OS, compiler/tool versions, flags, SMT, pinning, frequency/governor, and repetitions." | Report section 2; `env.txt` | answered. The frequency is documented but not fixed or measured. |
+| "Correctness and sanity checks: include reference outputs, randomized tests, invariants, or tool-based checks as appropriate." | Report section 5 | answered |
+| "Reproducible GitHub repository: code, build/run scripts, plotting scripts, raw data, processed data, and README." | `scripts/` (build, plans, run, process, plots), `data/raw/`, `data/processed/`, `README.md`; `tests/test_process.py` reproduces the processed files byte for byte | answered |
+| "Negative/failure case: show where the chosen technique does not help, breaks down, or is misleading." | Report section 7 (reader-writer lock, padding at 1024 stripes, insert-only, Amdahl's e, throughput hiding the tail) | answered |
+
+## Rubric (130 points)
+
+| Category | Judgement |
+| --- | --- |
+| Correctness and implementation (25): "Operations correct under concurrency; invariants documented." | answered |
+| Synchronization comparison (25): "Coarse baseline plus second strategy with clear design reasoning." | answered |
+| Stress/race/false-sharing tests (20): "Randomized stress, race detection where available, and false-sharing experiment." | answered |
+| Experimental rigor (20): "Controlled thread scaling, counters, repetitions, and reproducible scripts." | partial: hardware counters not measured (the elevated VTune run is pending). Thread scaling, repetitions and scripts are answered. |
+| Analysis and insight (25): "Contention, coherence, and Amdahl explanations." | answered. The coherence part rests on designed comparisons; counters would confirm it. |
+| Report and AI-use quality (15): "Clear plots, concise writing, organized repo, and honest AI-use note." | answered |
+
+The one gap is hardware counters. Closing it takes one elevated VTune
+run on the laptop.

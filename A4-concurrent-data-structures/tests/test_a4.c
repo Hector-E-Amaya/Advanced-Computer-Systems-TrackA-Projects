@@ -20,8 +20,14 @@
  *   T8  ht_size from one thread while the others insert and erase: no
  *       deadlock (it takes every lock), and the result stays in range
  *
- *   test_a4 [--quick] [--stop-on-fail]
+ *   test_a4 [--quick] [--stop-on-fail] [--ops N] [--no-t8]
  *     --quick: smaller stress (for ThreadSanitizer)
+ *     --ops N: as --quick, with N stress operations per thread
+ *       (100..400000; Helgrind uses 2000, since it runs the threads
+ *       one at a time)
+ *     --no-t8: skip T8 (for Helgrind: its per-lock bookkeeping makes one
+ *       ht_size call, which holds 1024 locks, take seconds; ThreadSanitizer
+ *       and the native runs keep T8)
  *     --stop-on-fail: exit at the first failing test (mutant runs: a mutant
  *       counts as caught only by a failing check, and this keeps the run
  *       short on the slower Windows laptop)
@@ -394,18 +400,26 @@ static int run_stress(const strat *st, int nthreads, int mode, uint64_t U, uint6
 
 int main(int argc, char **argv)
 {
-    int quick = 0, stop = 0;
+    int quick = 0, stop = 0, no_t8 = 0;
+    uint64_t ops_set = 0;
     for (int i = 1; i < argc; i++) {
+        char *end;
         if (!strcmp(argv[i], "--quick"))
             quick = 1;
         else if (!strcmp(argv[i], "--stop-on-fail"))
             stop = 1;
-        else {
-            fprintf(stderr, "usage: test_a4 [--quick] [--stop-on-fail]\n");
+        else if (!strcmp(argv[i], "--no-t8"))
+            no_t8 = 1;
+        else if (!strcmp(argv[i], "--ops") && i + 1 < argc && (ops_set = strtoull(argv[i + 1], &end, 10)) >= 100 &&
+                 *end == 0 && ops_set <= 400000) {
+            quick = 1;
+            i++;
+        } else {
+            fprintf(stderr, "usage: test_a4 [--quick] [--stop-on-fail] [--ops N] [--no-t8]\n");
             return 2;
         }
     }
-    uint64_t ops = quick ? 20000 : 400000;
+    uint64_t ops = ops_set ? ops_set : quick ? 20000 : 400000;
     double hz = (double)plat_tick_hz();
 #define RUN(name, call)                                                                            \
     do {                                                                                          \
@@ -440,6 +454,8 @@ int main(int argc, char **argv)
             RUN(name, run_stress(&STRATS[i], n, 0, 256, ops, 32));
             snprintf(name, sizeof name, "T7 disjoint stress vs replay %s %dT", STRATS[i].name, n);
             RUN(name, run_stress(&STRATS[i], n, 1, 4096, ops, 512));
+            if (no_t8)
+                continue;
             snprintf(name, sizeof name, "T8 size during writes %s %dT", STRATS[i].name, n);
             RUN(name, run_stress(&STRATS[i], n, 2, 4096, ops / 4, 512));
         }

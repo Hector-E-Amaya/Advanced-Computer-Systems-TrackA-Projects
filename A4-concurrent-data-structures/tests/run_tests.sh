@@ -13,8 +13,8 @@
 #   5. make_plans.py: the sweep plan and the R4 rerun plan
 #   6. mutants: each deliberate bug must make test_a4 fail (a hang, cut
 #      by a timeout, also counts: a corrupted chain can loop)
-#   7. Linux only: ThreadSanitizer over the stress tests (clean), and the
-#      two data-race mutants must be reported by it
+#   7. Linux only: ThreadSanitizer and Helgrind over the stress tests
+#      (clean), and the two data-race mutants must be reported by each
 # --quick skips 6 and 7. Prints PASS/FAIL per check and
 # "run_tests: N/N passed"; exit 1 on any failure.
 set -uo pipefail
@@ -150,6 +150,10 @@ PYEOF
 "$PY" "$A4/scripts/make_plans.py" rerun "$T/r.csv" "$T/s.plan" "$T/rr.plan" >/dev/null &&
   [ "$(grep -v '^#' "$T/rr.plan")" = "S tput mixed coarse_rw 1 10000 2 spread" ]
 expect "make_plans rerun: exactly the all-flagged point" $?
+"$PY" "$A4/tests/test_process.py" >"$T/pr.out"
+rc=$?
+expect "test_process.py ($(tail -n 1 "$T/pr.out"))" "$rc"
+grep '^FAIL' "$T/pr.out"
 
 if [ "$quick" = 0 ]; then
   for m in STRIPE_BY_KEY FIND_UNLOCKED CHECK_THEN_ACT COUNT_PLAIN ERASE_NO_COUNT; do
@@ -182,6 +186,27 @@ if [ "$quick" = 0 ]; then
       done
     else
       echo "SKIP ThreadSanitizer: this gcc cannot build with -fsanitize=thread"
+    fi
+    if command -v valgrind >/dev/null 2>&1; then
+      # Helgrind runs the threads one at a time: smaller stress (--ops 2000),
+      # fair scheduling (otherwise a spinning thread can starve a lock
+      # holder), and no T8 (one ht_size holds 1024 locks, which takes
+      # seconds per call under Helgrind's bookkeeping; TSan keeps T8)
+      HG=(valgrind --tool=helgrind --fair-sched=yes)
+      bash "$A4/scripts/build.sh" "$B/hg" -O1 >/dev/null 2>&1
+      timeout 1200 "${HG[@]}" "$B/hg/test_a4" --ops 2000 --no-t8 >"$T/hg.out" 2>&1
+      rc=$?
+      [ "$rc" = 0 ] && grep -q "ERROR SUMMARY: 0 errors" "$T/hg.out"
+      st=$?
+      expect "Helgrind: stress tests clean ($(grep -m 1 'ERROR SUMMARY' "$T/hg.out" | sed 's/^==[0-9]*== //'))" $st
+      for m in FIND_UNLOCKED STRIPE_BY_KEY; do
+        bash "$A4/scripts/build.sh" "$B/hg_$m" -O1 "-DMUTANT_$m" >/dev/null 2>&1
+        timeout 900 "${HG[@]}" "$B/hg_$m/test_a4" --ops 2000 --no-t8 --stop-on-fail >"$T/hg_$m.out" 2>&1
+        grep -q "Possible data race" "$T/hg_$m.out"
+        expect "Helgrind reports the data race in mutant $m" $?
+      done
+    else
+      echo "SKIP Helgrind: valgrind not installed"
     fi
   else
     echo "SKIP ThreadSanitizer: not available for MinGW gcc on Windows (run on Linux)"

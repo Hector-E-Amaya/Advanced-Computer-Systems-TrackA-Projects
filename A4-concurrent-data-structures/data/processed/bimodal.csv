@@ -1,0 +1,13 @@
+exp,mode,workload,strategy,stripes,n,threads,place,reps,gap_rel,low_reps,high_reps,low_median,high_median,high_over_low,imb_low,imb_high,pearson_ns_imb,low_seq_mean,high_seq_mean,low_flagged,high_flagged
+E2,tput,insert,striped,1024,10000,4,spread,14,0.5451,7,7,17.63,32.65,1.852,3.001,3.806,-0.07589,1155,1065,1,1
+E2,tput,insert,striped,1024,100000,2,spread,14,0.9498,12,2,21.88,47.3,2.162,1.678,1.385,-0.2761,1044,1629,4,0
+E2,tput,insert,striped,1024,100000,4,spread,14,0.3495,6,8,15.93,30.66,1.925,1.748,2.877,0.179,782.5,1381,2,0
+E2,tput,insert,striped,1024,1000000,4,spread,14,0.1108,5,9,36.34,43.23,1.19,1.737,2.294,0.5503,1253,1051,1,2
+E2,tput,mixed,coarse,1,1000000,2,spread,14,0.1621,12,2,138.2,168.6,1.221,1.223,1.125,-0.3219,1110,1128,0,2
+E2,tput,update,striped,1024,10000,4,spread,14,0.1779,7,7,20.31,25.77,1.268,1.02,1.267,0.855,1017,1188,4,4
+E2,tput,update,striped,1024,100000,2,spread,14,0.1143,11,3,31.73,39.76,1.253,1.008,1.01,0.1895,1068,1369,3,0
+E2,tput,update,striped,1024,100000,4,spread,14,0.1476,4,10,19.81,24.91,1.257,1.012,1.253,0.9892,1506,981.9,0,2
+E3,tput,lookup,coarse_rw,1,10000,2,spread,14,0.4278,12,2,43.44,65.63,1.511,1.008,1.167,0.6201,1163,914.5,3,0
+E3,tput,lookup,coarse_rw,1,100000,2,spread,14,0.1238,10,4,54.29,67.35,1.24,1.057,1.111,0.4705,1052,1329,4,2
+E4b,tput,update,striped,1024,100000,4,spread,14,0.1951,7,7,19.73,25.71,1.303,1.013,1.28,0.9225,1203,1025,3,2
+E4b,tput,update,striped_unpad,1024,100000,4,spread,14,0.1425,6,8,20.12,25.46,1.266,1.012,1.258,0.8364,766.8,1371,3,0
