@@ -12,9 +12,9 @@
  *   grant_lock_pages.exe --revoke    remove it again (undo)
  *
  * After --grant or --revoke, sign out of Windows and back in: the right is
- * read into the logon token only at sign-in. Benchmarks that use large pages
- * must also run elevated, because Windows strips this privilege from the
- * non-elevated (UAC-filtered) token.
+ * read into the logon token only at sign-in. (On Hector's laptop the right
+ * was then present and could be enabled in a NON-elevated process too; an
+ * earlier version of this comment wrongly said benchmarks must run elevated.)
  *
  * The account changed is the one this process runs as, and its name is
  * printed first so it can be checked. Exit status: 0 on success, 1 on

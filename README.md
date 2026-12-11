@@ -24,6 +24,10 @@ file.
       tools/build/grant_lock_pages.exe --check
       tools/build/grant_lock_pages.exe --grant
 
-  Then sign out of Windows and back in. `--revoke` undoes it.
+  Then sign out of Windows and back in. `--revoke` undoes it. After that,
+  `env_probe` reports `lock_memory_privilege_enabled: 1`; elevation is not
+  needed for the benchmarks themselves.
+- `tools/check_env.sh --final <file>` is the gate for a committed env.txt:
+  clean tree, privilege enabled, large-page smoke test passed.
 
 Requirements: Windows 11, Git Bash, gcc (MSYS2), PowerShell 5.1+, Python 3.

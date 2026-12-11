@@ -69,6 +69,7 @@ Second pass (line-by-line review after the first run), bugs found and fixed:
 | S1-3 | The power-plan section repeated the scheme and subgroup header lines once per setting | Duplicate lines in env.txt, reported on the first run | Only the setting GUID and its AC/DC values are kept |
 | S1-5 | When CPUID leaf 0x18 returned no valid TLB entries, the probe printed only "max_subleaf: 0" and nothing else | On the first run the TLB sizes were silently missing, and A1's TLB-reach predictions depend on them | Every subleaf is printed raw, a `tlb_valid_subleaves` count and a warning are added, leaf 2 is dumped raw, and `check_env.sh` requires the count line |
 | S1-6 | A power setting that is hidden in the plan (PERFBOOSTMODE on this laptop) printed only header lines | The boost-mode value was missing without saying so | It now prints "hidden in this power plan" |
+| S1-7 | `check_env.sh` only checked that fields existed, not their values. A capture with `large_page_test: ALLOC_FAILED` reported "all checks passed" | Caught on the laptop before commit: the capture looked valid but large pages had failed | New `--final` mode checks values (clean tree, privilege enabled, large-page test PASS). A/B: the failed capture exits 0 under the basic check and 1 under `--final`. 5 new tests (one good file, four bad values) |
 | S1-4 | The WSL section printed the "not installed" message twice | Duplicate lines, reported on the first run | One `--status` call; "not installed" is detected after removing the UTF-16 NULs |
 
 Added after the first run: VBS registry configuration (as a cross-check of
@@ -77,8 +78,34 @@ the running state), free memory and process count at capture time, and the
 printed and the result re-read after the change).
 
 After the fixes, on Linux: both C tools build with `-Werror`, `shellcheck` is
-clean, and 14 of 14 tests pass against stubs. The no-git regression test fails
+clean, and 19 of 19 tests pass against stubs (after S1-7). The no-git regression test fails
 on the old `capture_info` (exit 0) and passes on the new one.
+
+### Where the AI was wrong
+
+| # | Claim | What the evidence showed | Correction |
+| --- | --- | --- | --- |
+| W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
+
+### Large pages after the grant (first attempt, 2026-12-11)
+
+The capture after the grant, the restart and closing apps had the privilege
+enabled, but the one-page smoke test failed with
+`ALLOC_FAILED (GetLastError=1450)` (insufficient system resources) while
+about 0.9 GB of 8 GB was free (306 processes). This matches the expected M2
+failure mode: Windows cannot find 2 MB of free, contiguous physical memory.
+The file is kept as evidence in
+`data/raw/archive/env_attempt1_largepage_alloc_failed.txt`, not deleted.
+
+Second attempt, captured right after a restart (this is the committed
+`env.txt`): `large_page_test: PASS (valid=1 large_page=1)`, privilege
+enabled, not elevated, clean tree on 2b44520, and `check_env.sh --final`
+passes. Value review: free memory was lower than in attempt 1
+(FreePhysicalMemoryKB 324144, about 0.3 GB, with 257 processes, measured
+just after boot while start-up apps were still loading). One large page
+succeeding does not show how many are available. Batch 1 has to measure the
+largest large-page buffer that can actually be allocated, and every run has
+to record free memory at its start.
 
 Not yet checked on the real machine: the changed power-plan, WSL,
 VBS-registry and memory sections, and `grant_lock_pages`.

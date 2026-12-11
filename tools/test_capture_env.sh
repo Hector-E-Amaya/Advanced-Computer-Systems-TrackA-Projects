@@ -76,6 +76,31 @@ if [ -f "$good" ]; then
     done
 fi
 
+# 6b. Regression S1-7: --final must reject a capture whose values are wrong
+# even though every field is present.
+if [ -f "$good" ]; then
+    final_good="$scratch/f_good.txt"
+    sed -e 's/^repo_dirty_files: .*/repo_dirty_files: 0/' \
+        -e 's/^lock_memory_privilege_enabled: .*/lock_memory_privilege_enabled: 1/' \
+        -e 's/^large_page_test: .*/large_page_test: PASS (valid=1 large_page=1)/' "$good" > "$final_good"
+    if grep -q '^lock_memory_privilege_enabled: 1' "$final_good" && "$chk" --final "$final_good" >/dev/null 2>&1; then
+        ok "--final accepts a capture with good values"
+    else
+        bad "--final rejects a capture with good values (or the probe printed no privilege line)"
+    fi
+    sed 's/^large_page_test: .*/large_page_test: ALLOC_FAILED (GetLastError=1450)/' "$final_good" > "$scratch/f_alloc.txt"
+    sed 's/^large_page_test: .*/large_page_test: SKIPPED (privilege not enabled)/' "$final_good" > "$scratch/f_skip.txt"
+    sed 's/^lock_memory_privilege_enabled: .*/lock_memory_privilege_enabled: 0/' "$final_good" > "$scratch/f_priv.txt"
+    sed 's/^repo_dirty_files: .*/repo_dirty_files: 3/' "$final_good" > "$scratch/f_dirty.txt"
+    for m in alloc skip priv dirty; do
+        if "$chk" --final "$scratch/f_$m.txt" >/dev/null 2>&1; then
+            bad "--final missed bad value '$m'"
+        else
+            ok "--final catches bad value '$m'"
+        fi
+    done
+fi
+
 # 7. An interrupt during a run prints INTERRUPTED and leaves no output file.
 # SIGTERM is used because background jobs in a script ignore SIGINT; Ctrl+C
 # goes through the same trap in capture_env.sh.

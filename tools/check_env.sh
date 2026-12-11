@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 # check_env.sh - verify an env capture file before it is committed.
 #
-# Usage: tools/check_env.sh <env-file>
+# Usage: tools/check_env.sh [--final] <env-file>
 # Prints PASS or FAIL for each check and exits 1 if any check fails.
 #
-# Checks: plain ASCII with LF endings (no CR, no NUL, no other bytes),
-# every required section present and OK, and the facts later analysis
-# relies on actually present in the file.
+# Basic checks (always): plain ASCII with LF endings (no CR, no NUL, no
+# other bytes), every required section present and OK, and the facts later
+# analysis relies on present in the file.
+#
+# --final adds checks on the VALUES, for the env.txt that gets committed:
+# a clean tree, the large-page privilege enabled, and the large-page smoke
+# test passed. Without --final a capture with a failed large-page test still
+# passes, which is right for a trial run but not for the committed file
+# (bug S1-7: the basic checker passed such a capture).
 
 set -u -o pipefail
-[ $# -eq 1 ] || { echo "usage: $0 <env-file>" >&2; exit 2; }
+final=0
+if [ "${1:-}" = "--final" ]; then final=1; shift; fi
+[ $# -eq 1 ] || { echo "usage: $0 [--final] <env-file>" >&2; exit 2; }
 f="$1"
 [ -f "$f" ] || { echo "FAIL: $f not found"; exit 1; }
 
@@ -34,6 +42,12 @@ for key in '^brand: ' '^physical_cores: [1-9]' '^cores_with_smt: ' '^cache: leve
            '^qpc_frequency_hz: [1-9]' '^EditionID +: ' '^FreePhysicalMemoryKB +: [0-9]' '^VirtualizationBasedSecurityStatus +: ' '^tlb(_valid_subleaves|_amd_l1): ' '^probe_failures: 0$'; do
     check "field present: $key" grep -Eq "$key" "$f"
 done
+
+if [ "$final" -eq 1 ]; then
+    check "final: clean tree (repo_dirty_files: 0)" grep -qx 'repo_dirty_files: 0' "$f"
+    check "final: large-page privilege enabled" grep -qx 'lock_memory_privilege_enabled: 1' "$f"
+    check "final: large-page smoke test passed" grep -Eq '^large_page_test: PASS \(valid=1 large_page=1\)$' "$f"
+fi
 
 if [ "$fails" -eq 0 ]; then echo "PASS: $f (all checks passed)"; exit 0; fi
 echo "FAIL: $f has $fails failed check(s)"
