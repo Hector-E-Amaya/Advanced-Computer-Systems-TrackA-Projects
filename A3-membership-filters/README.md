@@ -1,40 +1,69 @@
-# A3: Approximate Membership Filters
+# Project A3: Approximate Membership Filters (submission)
+ECSE 4320/6320 Advanced Computer Systems, Track A project (180 points).
 
-Cover page and rubric map. Start with the report.
+A blocked Bloom filter (the PDF's baseline), an XOR filter (static, 8- and
+16-bit fingerprints) and a cuckoo filter (dynamic: insert, lookup and
+delete; 8-, 12- and 16-bit fingerprints), all written for this project.
+Measured for bits per entry against false-positive rate, lookup throughput
+and tail latency against the negative-lookup share, cuckoo inserts and
+deletes against load, read-only thread scaling and build cost, on an
+Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
+16.2.
 
-| Rubric item (PDF, points) | Where |
-| --- | --- |
-| Implementation (60): blocked Bloom plus XOR and cuckoo, API (insert, query, delete), validation | [src/filters.c](src/filters.c), [src/filters.h](src/filters.h), [tests/](tests/) (23 filter checks, 17 suite checks, 5 mutants), report section 5 |
-| Experiment design (35): FPR, load factor, negative share, size sweeps, fair parameters | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (frozen before data), [scripts/make_plans.py](scripts/make_plans.py), [OVERVIEW.md](OVERVIEW.md), report section 2 |
-| Performance results (40): throughput, p50/p95/p99, insert/delete vs load, statistics | report 4.2-4.6; [plots/](plots/) |
-| Analysis and insight (30): BPE, FPR and throughput tied to memory accesses, branches and caches | report section 4, recommendations in section 8 |
-| Reproducibility and AI use (15) | this README, [env.txt](env.txt), raw data with `meta.txt`, [reports/AI-USE.md](reports/AI-USE.md), report section 6 (correctness issue, FP validation pitfall, measurement artifact) |
-| Closing audit: every PDF requirement and rubric item quoted with its evidence and a judgement (answered / partial / missing) | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md); correctness findings in [reports/AI-USE.md](reports/AI-USE.md), "Closing audit" |
+**Report: [reports/REPORT.md](reports/REPORT.md)**
 
-| Also | Where |
-| --- | --- |
-| Raw data (never edited; the build rerun is added as new files) | [data/raw/b2_20261211T133430Z/](data/raw/b2_20261211T133430Z/) |
-| Processed data and verdicts | [data/processed/](data/processed/) (from `scripts/process.py`) |
+## Deliverables
+| Deliverable (PDF) | Where |
+|---|---|
+| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
+| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 2; [env.txt](env.txt) |
+| Hypothesis-driven experiments | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in ef11fea, before any measurement); scored in REPORT section 6 |
+| Correctness and sanity checks | `tests/test_a3.c` (23 checks), `tests/run_tests.sh` (17 checks), 5 mutants, a false-negative check of every measured filter before timing; REPORT section 1.1 |
+| Negative / failure case | REPORT section 5.2 (catalog of every case) |
+| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
+| Plots and tables | `plots/` (7 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
+| Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
 
-## Build and test
+## Required experiments and plots
+| PDF item | Plot / evidence | Report |
+|---|---|---|
+| Space vs. accuracy: measured bits per entry and FPR on an independent negative set | `plots/e2_fpr_space.png`, `e2_accuracy.csv` (10^7 negatives, Wilson intervals) | section 3.1 |
+| Lookup throughput vs. negative-lookup share | `plots/e3_lookup.png`, `e3_lookup.csv` | section 3.2 |
+| Tail latency (p50/p95/p99) vs. negative-lookup share | `plots/e3_latency.png`, `plots/e3_latency_neg.png`, `e3_latency.csv` | section 3.3 |
+| Insert/delete throughput vs. load factor, with failures and evictions | `plots/e4_insdel.png`, `e4_insdel.csv`, `e6_build.csv` | section 3.4 |
+| Read-only thread scaling | `plots/e5_threads.png`, `e5_threads.csv` | section 3.5 |
+| Build cost (bulk insert) | `plots/e6_build.png`, `e6_build.csv` | section 3.6 |
+| A subtle correctness issue, FP validation pitfall or measurement artifact | the Bloom FPR bug, the build-timing artifact, the sizing error | section 5.1 |
 
-From this folder in Git Bash (MSYS2 gcc and Python 3 on PATH):
+## Rubric map (180 points)
+| Category | Where |
+|---|---|
+| Implementation (60) | REPORT section 1; `src/filters.c`, `src/filters.h`; `tests/` |
+| Experiment design (35) | REPORT section 2; HYPOTHESES; `scripts/make_plans.py`; [OVERVIEW.md](OVERVIEW.md) |
+| Performance results (40) | REPORT section 3 |
+| Analysis and insight (30) | REPORT section 4 (each learning goal tied to internals and caches), with 3.1-3.6; recommendations in section 8 |
+| Reproducibility and AI-use (15) | REPORT section 5, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
 
-    bash tests/run_tests.sh
+## Layout
+- `src/` `filters.c` / `filters.h` (the three filters and their FPR models), `keys.h` (seeded disjoint key sets), `a3bench.c` (plan-driven runner), `pool.c` (pinned thread pool from A2), `plat_*.c` (Windows and POSIX layers)
+- `tests/` `test_a3.c` (filter checks and mutants), `run_tests.sh` (whole suite), `test_make_plans.py`, `test_process.py`
+- `scripts/` build, plan generation, the measurement run, the build rerun, processing, plots
+- `data/raw/` `b2_20261211T133430Z/` (the main run and `build_fix.*`, the B3-6 rerun, each with its `meta.txt`)
+- `data/processed/` processed tables and verdicts
+- `plots/` figures used by the report
+- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `OVERVIEW.md` the plan logged before any code; `env.txt` the environment capture
 
-## Run the measurements
-
-Laptop on AC power and left alone for about 5 minutes; no elevation:
-
-    bash scripts/run_batch2.sh
-    bash scripts/rerun_build.sh data/raw/b2_<time>
-
-The first writes `data/raw/b2_<time>/` (seed 3003, with `meta.txt`, and
-the R9 rerun of any load-hit point). The second (gate finding B3-6)
-remeasures the 16 build points with the fixed runner into `build_fix.*`.
-
-## Process and plot
-
-    python scripts/process.py data/raw/b2_20261211T133430Z data/processed
-    python scripts/plots.py data/processed plots
-    python tests/test_process.py data/raw/b2_20261211T133430Z data/processed
+## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)
+```bash
+bash tests/run_tests.sh                        # build, every check, the 5 mutants
+bash scripts/run_batch2.sh                     # AC power, machine idle, about 5 minutes -> data/raw/b2_<time>/
+bash scripts/rerun_build.sh data/raw/b2_<time> # B3-6: remeasure the 16 build points -> build_fix.*
+python scripts/process.py data/raw/b2_20261211T133430Z data/processed
+python scripts/plots.py data/processed plots
+python ../tools/results_tables.py .             # reports/RESULTS_TABLES.md
+python tests/test_process.py data/raw/b2_20261211T133430Z data/processed
+```
+The last command reprocesses the raw data and checks that the output is
+byte-identical to the committed `data/processed/` and
+`reports/RESULTS_TABLES.md`.

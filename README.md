@@ -8,7 +8,7 @@ file.
 | --- | --- | --- |
 | A1 Advanced OS and CPU Feature Exploration | [A1-os-cpu-features](A1-os-cpu-features/) | Done: [report](A1-os-cpu-features/reports/REPORT.md) |
 | A2 Dense vs. Sparse Matrix Multiplication | [A2-dense-sparse-matmul](A2-dense-sparse-matmul/) | Done: [report](A2-dense-sparse-matmul/reports/REPORT.md) |
-| A3 Approximate Membership Filters | [A3-membership-filters](A3-membership-filters/) | Done: [report](A3-membership-filters/reports/A3_REPORT.md) |
+| A3 Approximate Membership Filters | [A3-membership-filters](A3-membership-filters/) | Done: [report](A3-membership-filters/reports/REPORT.md) |
 | A4 Concurrent Data Structures and Memory Coherence | [A4-concurrent-data-structures](A4-concurrent-data-structures/) | Done: [report](A4-concurrent-data-structures/reports/REPORT.md) |
 
 ## Shared tools

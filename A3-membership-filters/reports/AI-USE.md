@@ -1,22 +1,99 @@
-# A3 AI-use log
+# AI-use note
 
-A running log of what the AI (Claude) did, what was independently tested
-or changed, the decisions Hector made, and every concern Hector raised
-with its verdict. Entries where the AI was wrong stay in the log.
+## Tools
+- **Claude Code** (Anthropic, Claude Opus 5.5) in cloud sessions with this
+  repository and a Linux shell: it wrote the code, tests, scripts and
+  drafts, built and tested them in the container (gcc 13), and committed
+  after each verified batch. On the laptop it worked through a Remote
+  Control session that could build, test and run the measurements but
+  never commit.
+- gcc 16.2 (MSYS2) and Python 3 on the laptop; numpy in the container
+  for the Monte Carlo check of the Bloom model (B3-2). No VTune run for
+  A3 (REPORT section 7).
 
-## Decisions (Hector)
+## What the AI generated
+- All source (`src/`: the three filters with their models, the key
+  generator, the pinned pool and platform layers reused from A2, the
+  runner), all tests (`tests/`, with the 5 mutants) and scripts
+  (`scripts/`: plans, the measurement run, the build rerun, processing,
+  plots).
+- The plots, and the drafts of OVERVIEW, HYPOTHESES, the REPORT, the
+  requirements audit and this note.
 
-| # | Date | Decision |
+The work ran in batches. Every batch passed a correction gate before it
+was committed: line-by-line review, a regression test for each bug,
+failure-path tests, a check of every raw row, a value review of the data,
+and a check that every number in the text traces to `data/processed/`.
+Findings are numbered by the step that found them (B3/T3: the build and
+the gate, A-: the closing audit, F-: the final review). The full record
+is the development log at the end of this note.
+
+## Student review contributions
+
+| # | Date | Decision (student) |
 | --- | --- | --- |
 | D1 | 2026-12-11 | "progress as far as you can regardless of my input ... for A2 then so on for the others", while keeping every established standard. The A3 overview is therefore logged and followed without a separate approval; Hector can push back on any of it afterwards. |
+| D2 | 2026-12-11 | Format the final submission like the student's earlier class project: README cover page, REPORT in rubric order, generated RESULTS_TABLES, this note. |
 
-## Concerns (Hector)
+| # | Concern (student) | Verdict after checking | Outcome |
+| --- | --- | --- | --- |
+| 1 | Every audit must check that the work "actually relates to what is being asked for", not only that it is correct | Valid | [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md) quotes every A3 requirement and rubric item with its evidence and a judgement; it found two gaps (A-2, A-4), both closed |
+| 2 | (raised in A2, concern 7, and applied here) The pitfall case must be an actual observed failure, not a predetermined conclusion | Valid | REPORT 5.1 is taken from what happened in this project: B3-1 to B3-3, B3-6 and B3-4 |
 
-None yet.
+The student raised no concern specific to A3 while it was built; D1 let
+the work proceed and left every choice open to review afterwards.
 
-## What the AI did, and how it was checked
+## Caught by the AI's own testing and review
 
-### Batch 1: filters and tests (2026-12-11, in progress)
+Each row is detailed in the development log.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| B3-1 | Bloom bits chosen by double hashing inside a block: the 0.1% filter measured 0.222% | Bits drawn from hash slices |
+| B3-2 | The AI blamed the in-block FPR model; it differed from the exact model by 2% | Exact model kept, checked against a 2,000,000-trial simulation; the real cause was B3-3 |
+| B3-3 | A used-up hash word was re-hashed, so bit positions 8 and up were the same for every key | Fresh hash words; 0.0974% against the model's 0.0998% |
+| B3-4 | Sizes rounded to the nearest key exceeded 0.95 x 2^p, doubling the cuckoo table (47.5% load) | Floor; a check that every planned size is at 95% load, with a negative control |
+| T3-1 | A `format(printf, ...)` attribute rejected `%zu` under MinGW-w64, so the laptop build failed | `format(gnu_printf, ...)` |
+| B3-6 | The Bloom parameter search ran inside the timed build (a fixed 0.19 s) | Moved out; a test and mutant `MUTANT_BUILD_PARAMS_TIMED`; all 16 build points remeasured under a rule fixed first |
+| B3-5 | Rule R3 (a failed insert stops the run) applies to the measured filter, not to the discarded timed builds; one cuckoo8 build refused 0.41% | Reported as a result (REPORT 3.4); R3's narrower practice recorded |
+| A-1 to A-6 | Closing audit: cuckoo build ratios for cuckoo8 only, and the Bloom comparison fixed after the data; latency vs. negative share missing; no frequency row; negative cases not collected; a timer note too broad; the mutant check read grep's `$?` | Each corrected (REPORT 2, 3.3, 3.6, 5.2) |
+| F-1 | A 1.57x ratio quoted without its size and negative share | Point named, both ratios given (REPORT 3.3) |
+
+Before the first commit of the report, four more statements were
+corrected in the number-by-number check (development log, Batch 3).
+
+## AI errors caught and retracted
+
+| # | Claim | What the evidence showed | Correction |
+| --- | --- | --- | --- |
+| W1 | The Bloom FPR excess came from the textbook model (B3-2) | The exact and textbook models differ by 2%; the bug was in the code (B3-3) | The diagnosis is retracted in this note and in REPORT 5.1 |
+| W2 | A 200,000-trial simulation suggested the exact model was about 2 standard errors low | A 2,000,000-trial run agreed with the model (0.000682 vs 0.000683) | The small run is not used as evidence |
+
+## Rejected data
+- The 16 original build points (B3-6) are replaced by `build_fix.*` under
+  the rule fixed before the rerun; the originals stay in `data/raw/`.
+- No other row was replaced; no point was load-hit, so the R9 rerun was
+  empty.
+
+## Independent checks
+- A separate script (csv module and medians only, not `process.py`)
+  recomputed from the raw data every lookup rate, every E5 speedup, every
+  N3 FPR with its Wilson interval, every N3 latency percentile and every
+  build cost (closing audit).
+- `tests/test_process.py` regenerates `data/processed/` and
+  `reports/RESULTS_TABLES.md` and compares the bytes.
+- Every decimal number in the REPORT prose was traced to
+  `data/processed/` (final review).
+
+## Development log (chronological)
+
+The record below was written as the work happened. Section numbers in it
+have been updated to the current REPORT. The complete history is in the
+git log (the last commit before the submission formatting is 4ad39d6).
+
+### What the AI did, and how it was checked
+
+#### Batch 1: filters and tests (2026-12-11)
 
 - Wrote `src/filters.c` (blocked Bloom, XOR 8/16, cuckoo 8/12/16 with a
   victim stash and delete) and `tests/test_a3.c`. The FPR of every filter
@@ -66,7 +143,7 @@ None yet.
   (the container's gcc accepted it). Fixed with `format(gnu_printf, 2, 3)`,
   matching the C11 stdio the build uses.
 
-### Batch 2: measurement run and gate (2026-12-11)
+#### Batch 2: measurement run and gate (2026-12-11)
 
 - Run `data/raw/b2_20261211T133430Z` (commit ef11fea, seed 3003): 163
   points in 3.5 minutes through the remote session on the idle laptop;
@@ -105,7 +182,7 @@ None yet.
   copied from the laptop as a base64 tar and checked against their
   sha256 sums before commit.
 
-### Batch 3: analysis and report (2026-12-11)
+#### Batch 3: analysis and report (2026-12-11)
 
 - `scripts/process.py`, `scripts/plots.py`, `tests/test_process.py`
   (8 checks: R4 bound, Wilson interval, the Python port of the Bloom
@@ -118,10 +195,10 @@ None yet.
   interpreted), the description of the Bloom mutant, and the test count.
 - Not expected by the hypotheses, and reported as such: negatives slow
   Bloom down and speed cuckoo up (branch behaviour, H3); throughput and
-  latency rank xor8 and Bloom 1% in opposite orders (4.2, 4.3); XOR
+  latency rank xor8 and Bloom 1% in opposite orders (3.2, 3.3); XOR
   reaches the DRAM line rate at 4 threads (H7).
 
-## Closing audit (2026-12-11)
+### Closing audit (2026-12-11)
 
 Hector asked for an audit of the hypotheses, the tests and the analysis,
 and of whether the work answers what the PDF asks
@@ -139,16 +216,16 @@ These are consistent and are not errors.
 
 | # | Finding | Fix |
 | --- | --- | --- |
-| A-1 | Report 4.6 said "cuckoo costs only 1.44-1.85x the slowest Bloom build". Those are cuckoo8's ratios only. Cuckoo12 and cuckoo16 cost 1.99-2.43x. Also, H8 did not say which Bloom to compare against. `process.py`, written after the data, used the slowest (0.1%), the strictest reading. Against Bloom 1% or 5% every cuckoo build is at least 2.3x, so that part of H8 would hold. | 4.6 now gives the per-filter ratios, says that the comparison was fixed after the data, and gives the result under the other reading. The verdict stays falsified under the strictest reading, with this stated. |
-| A-2 | The PDF asks for "tail latency vs. negative-lookup share". The data existed (0/50/90% at both sizes), but the report and plot showed 50% only. | 4.3 now states the trend: Bloom 1% p99 186 / 209 / 259 ns, the others flat. A new plot, `plots/e3_latency_neg.png`, is drawn from `e3_latency.csv`. |
+| A-1 | Report 3.6 (then 4.6) said "cuckoo costs only 1.44-1.85x the slowest Bloom build". Those are cuckoo8's ratios only. Cuckoo12 and cuckoo16 cost 1.99-2.43x. Also, H8 did not say which Bloom to compare against. `process.py`, written after the data, used the slowest (0.1%), the strictest reading. Against Bloom 1% or 5% every cuckoo build is at least 2.3x, so that part of H8 would hold. | 3.6 now gives the per-filter ratios, says that the comparison was fixed after the data, and gives the result under the other reading. The verdict stays falsified under the strictest reading, with this stated. |
+| A-2 | The PDF asks for "tail latency vs. negative-lookup share". The data existed (0/50/90% at both sizes), but the report and plot showed 50% only. | 3.3 now states the trend: Bloom 1% p99 186 / 209 / 259 ns, the others flat. A new plot, `plots/e3_latency_neg.png`, is drawn from `e3_latency.csv`. |
 | A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row. | Row added: Balanced plan, turbo hidden, frequency not fixed or measured. The same row was added to A2. |
-| A-4 | PDF common requirement 6 (negative/failure case): the cases were measured but not collected or labelled. | New report section 6b. |
+| A-4 | PDF common requirement 6 (negative/failure case): the cases were measured but not collected or labelled. | New report section 6b (now catalog A in 5.2). |
 | A-5 | The xor8 timer note applied to the 0% negative point only: at 50% and 90% the timer p99 is 15 ns. | Wording made specific. |
 | A-6 | Found during A4 testing: the mutant loop in `tests/run_tests.sh` built its message with `$(grep -c FAIL ...)` and then passed `$?`, which bash had already set to grep's status. The check therefore meant "the output has a FAIL line", not "the mutant exited non-zero". Every recorded mutant result still holds (each had failing checks, which is the stricter test), but the code did not do what it said. | Status saved before the message; caught now means exit non-zero and at least one FAIL line. Suite rerun in the cloud: all mutants caught. |
 
 No verdict changes.
 
-### Final review pass (2026-12-11, after the A4 counters)
+#### Final review pass (2026-12-11, after the A4 counters)
 
 Every decimal number in the report prose was traced to `data/processed/`
 again (a script that looks for each value, to its printed precision, in
@@ -156,4 +233,4 @@ the processed CSVs). All were found or are plain arithmetic on them.
 
 | # | Finding | Fix |
 | --- | --- | --- |
-| F-1 | Section 4.3 said "in a stream, xor8 is 1.57x faster than Bloom 1%" without the size or negative share. The ratio holds at N = 7.97M with 50% negatives (22.49 against 35.38 ns); with no negatives it is 1.17x. | The sentence now names the point and gives both ratios. |
+| F-1 | Section 3.3 (then 4.3) said "in a stream, xor8 is 1.57x faster than Bloom 1%" without the size or negative share. The ratio holds at N = 7.97M with 50% negatives (22.49 against 35.38 ns); with no negatives it is 1.17x. | The sentence now names the point and gives both ratios. |

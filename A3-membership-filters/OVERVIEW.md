@@ -73,7 +73,7 @@ per repetition. One gated sweep, estimated before it runs.
 | Implementation: blocked Bloom plus two advanced filters, API, validation | 60 | `src/`, `tests/`, mutants; E1 |
 | Experiment design: FPR, load factor, negative rate, size sweeps, fair parameters | 35 | `reports/HYPOTHESES.md`, `scripts/make_plans.py`, E2-E5 |
 | Performance results: throughput, tail latency, insert/delete, statistics | 40 | E3, E4, E5, E6 with `data/processed/` |
-| Analysis and insight: BPE/FPR/throughput tied to internals and caches | 30 | `reports/A3_REPORT.md` |
+| Analysis and insight: BPE/FPR/throughput tied to internals and caches | 30 | `reports/REPORT.md` |
 | Reproducibility and AI use | 15 | README, scripts, raw data, `reports/AI-USE.md`, the pitfall |
 
 ## Risks
