@@ -147,3 +147,11 @@ SIMD-only, threads-only and combined effects (E2), the cross-over plot
 with d* (E3), working-set sweep (E5), roofline with measured roofs (E6),
 the AI-resilience case (report 6), conversion amortization (E8),
 limitations and recommendations (report 7, 8). The requirement-by-requirement judgement (Hector: does the work answer what is asked?) is in `reports/REQUIREMENTS_AUDIT.md`. Nothing is off-target. C's layout is not varied (the PDF says "where helpful").
+
+### Final review pass (2026-12-11, after the counters)
+
+Every decimal number in the report prose was traced to `data/processed/`
+again, with a script that looks for each value, to its printed precision,
+in the processed CSVs. Each was found, is plain arithmetic on them (stated
+as such), or is a section number or tool version. No change was needed.
+The requirements audit was reread against the PDF; its judgements stand.

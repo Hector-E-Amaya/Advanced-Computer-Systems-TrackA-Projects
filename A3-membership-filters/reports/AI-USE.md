@@ -147,3 +147,13 @@ These are consistent and are not errors.
 | A-6 | Found during A4 testing: the mutant loop in `tests/run_tests.sh` built its message with `$(grep -c FAIL ...)` and then passed `$?`, which bash had already set to grep's status. The check therefore meant "the output has a FAIL line", not "the mutant exited non-zero". Every recorded mutant result still holds (each had failing checks, which is the stricter test), but the code did not do what it said. | Status saved before the message; caught now means exit non-zero and at least one FAIL line. Suite rerun in the cloud: all mutants caught. |
 
 No verdict changes.
+
+### Final review pass (2026-12-11, after the A4 counters)
+
+Every decimal number in the report prose was traced to `data/processed/`
+again (a script that looks for each value, to its printed precision, in
+the processed CSVs). All were found or are plain arithmetic on them.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| F-1 | Section 4.3 said "in a stream, xor8 is 1.57x faster than Bloom 1%" without the size or negative share. The ratio holds at N = 7.97M with 50% negatives (22.49 against 35.38 ns); with no negatives it is 1.17x. | The sentence now names the point and gives both ratios. |

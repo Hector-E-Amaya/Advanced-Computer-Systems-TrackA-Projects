@@ -229,3 +229,11 @@ mismatches, a negative control). `verdicts.csv` now points H10 to
 | E7-2 | One run of the 4-thread update point repeated its 6 repetitions (12 rows), because its spread exceeded 10% and the runner adds a set. | The method sums operations over all rows of each run, so the extra set is counted on both sides of the difference. No fix needed; stated here. |
 | E7-3 | Two per-operation values came out slightly negative (L3 misses for striped lookup at 4 threads; machine clears for the 64-byte atomic counters). | Sampling noise of a difference of small counts. The report says so under its table; no verdict uses them. |
 | E7-4 | The 4.2 text had said part of the 7 ns per-lookup increase "may be the lower all-core turbo clock (not measured)". | Replaced with the measured split from the E7 run: 4.5% lower clock, 4.2% more time not executing, 2.6% fewer cycles per lookup. The E7 run's own times are used, because it is a separate run from E2. |
+
+### Final review pass (2026-12-11, after the counters)
+
+Every decimal number in the report prose was traced to `data/processed/`
+again, with a script that looks for each value, to its printed precision,
+in the processed CSVs. Each was found, is plain arithmetic on them (stated
+as such), or is a section number or tool version. No change was needed.
+The requirements audit was reread against the PDF; its judgements stand.

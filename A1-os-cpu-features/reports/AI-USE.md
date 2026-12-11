@@ -354,3 +354,11 @@ totals would mix the two.
 | --- | --- | --- |
 | H13-1 | The counter run did not reproduce the main run's sibling slowdown: the victim's accesses took 20.2-39.6 ns with a sibling, faster than alone (45.0). That run had the least free memory (386 MiB) and every timed repetition busy-flagged. | H13's verdict stays on the main run. The report presents the counters as describing their own run, and draws only what holds within it: walk length is the same in every placement (42.9-45.2 cycles), and time per access follows L3 misses per load (0.178 alone, 0.273 other core, 0.005 sibling), not walks. |
 | H13-2 | An interrupted first attempt (Ctrl-C) may have left a partial `vt_` folder on the laptop with no `result` line. | Not copied; only the complete run (`result: 3 collected, 0 failed`) is used. |
+
+### Final review pass (2026-12-11, after the counters)
+
+Every decimal number in the report prose was traced to `data/processed/`
+again, with a script that looks for each value, to its printed precision,
+in the processed CSVs. Each was found, is plain arithmetic on them (stated
+as such), or is a section number or tool version. No change was needed.
+The requirements audit was reread against the PDF; its judgements stand.

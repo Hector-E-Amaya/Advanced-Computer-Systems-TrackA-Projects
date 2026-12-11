@@ -186,7 +186,9 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
   its own: Bloom 1% needs one line and is mostly an L3 hit (p50 37 ns),
   while xor8 needs all three lines to hit, and with a 9.3 MiB table at
   least one usually misses (p50 91 ns, confirming H5's second part). In a
-  stream (4.2), xor8 is 1.57x faster than Bloom 1%. A filter for a
+  stream (4.2) at N = 7.97M and 50% negatives, xor8 is 1.57x faster
+  than Bloom 1% (22.49 against 35.38 ns per lookup, `points.csv`; 1.17x
+  with no negatives). A filter for a
   latency-critical single lookup and one for batch throughput are not
   the same choice.
 - The p50 values split into two groups, about 31-38 ns and 91-105 ns,
