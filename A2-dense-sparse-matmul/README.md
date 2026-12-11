@@ -9,6 +9,7 @@ Cover page and rubric map. Start with the report.
 | Break-even and roofline analysis (45) | report 4.2 (d* per series, refined brackets), 4.5 (measured roofs, model intensities), 4.7 (conversion payback); [plots/e3_breakeven.png](plots/e3_breakeven.png), [plots/roofline.png](plots/roofline.png), [plots/e8_conversion.png](plots/e8_conversion.png) |
 | Reproducibility and AI use (20) | this README, [env.txt](env.txt), raw data with `meta.txt`, [reports/AI-USE.md](reports/AI-USE.md), AI-resilience checkpoint in report section 6 |
 | Report quality (30): plots, conclusions, limitations, recommendations | [reports/A2_REPORT.md](reports/A2_REPORT.md) sections 3, 4, 7, 8 |
+| Closing audit: every PDF requirement and rubric item quoted with its evidence and a judgement (answered / partial / missing) | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md); correctness findings in [reports/AI-USE.md](reports/AI-USE.md), "Closing audit" |
 
 | Also | Where |
 | --- | --- |

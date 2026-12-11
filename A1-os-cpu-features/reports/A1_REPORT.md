@@ -73,9 +73,9 @@ Figure `plots/m1_slowdown.png`. Source: `data/processed/m1_slowdown.csv`, `vtune
 | H4 stream read, 64 MiB (per 64 B line) | 3.122 | 2.195 | 1.729 | 2.186 | 1.835 / 1.827 / 1.797 |
 
 - **H1, throughput-bound.**
-  - Alone, 10 independent FMAs take 1.511 ns, which is 5.4 cycles at the measured clock (1.798 x the TSC rate, about 3.6 GHz if the TSC runs at the 2.0 GHz base clock). That is close to the 5-cycle floor of 2 FMA ports, so one thread fills the FMA units.
+  - Alone, 10 independent FMAs take 1.511 ns, which is 5.4 cycles at the measured clock (1.798 x the TSC rate, 3.59 GHz; the TSC runs at 1.997 GHz, measured against QPC by the A3 runner on this laptop, `A3-membership-filters/data/raw/b2_20261211T133430Z/build_fix.log`). That is close to the 5-cycle floor of 2 FMA ports, so one thread fills the FMA units.
   - A sibling running the same code nearly halves each thread's share: S = 1.87, or 1.82 in cycles, because the busy sibling lowers the clock by about 3%.
-  - On another core, S = 1.04, or 1.02 in cycles. The small rest is the two-core turbo drop that rule 10 anticipated.
+  - On another core, S = 1.04, or 1.02 in cycles: the two-core turbo drop that rule 10 anticipated (clock ratio 1.798 to 1.776) accounts for about a third of the 3.6%. The remaining 2% is under rule 8's threshold (28%, from the 9.4% other-core spread), so it is no measurable difference.
   - VTune agrees: IPC is 2.33 alone (about 13 instructions per 5.4 cycles) and 1.47 per thread with the sibling.
 - **H2 and H3, latency-bound.** One dependent chain, whether an FMA chain or DRAM misses, leaves the core idle most of the time, so a sibling costs nothing: S is 0.82 and 1.02. The H2 result goes further than predicted: the chain runs about 4.9 cycles per FMA alone and 4.0 with a busy sibling, at the same clock (1.834 vs 1.835). The prediction did not foresee this. A plausible cause is that the core's issue or forwarding behaviour changes when both threads are active, but it was not isolated. Rule 8 says the difference does not count (the 0.18 drop is under 3 x the 11% sibling spread), so it stays an observation.
 - **H4, bandwidth-bound: falsified, and the reason is instructive.**
@@ -178,17 +178,18 @@ Figure `plots/interaction.png`. Source: `data/processed/interaction.csv`.
 
 Source: `data/processed/rule9_busy.csv`, `rule9_rerun.csv`.
 
-This laptop idles at 15-22% total CPU, so rule 9's 10% threshold flags many repetitions: 269 of 1056 in the main run. The extra run started right after test runs (load 27/19/24%), so almost all of its rows are flagged.
+This laptop idles at 15-22% total CPU, so rule 9's 10% threshold flags many repetitions: 217 of the 935 timed repetitions in the main run (sum of `n_busy_flagged` in `rule9_busy.csv`; the 33 excluded pre-fix H1 rows are not counted). The extension run started right after test runs (load 27/19/24%), so 416 of its 429 repetitions are flagged.
 
 Rule 9 says to rerun a point only where the flag moves the value. The value is the median, so:
 
 - 60 points have a spread under 5%, so no subset of their repetitions can move the median by 5%.
 - 33 points have enough unflagged repetitions, and dropping the flagged ones moves the median by less than 5%.
-- Points that could not be tested were rerun. 6 of 9 reran within 5% of the original.
+- In the main run and the H1 rerun, 5 points could not be tested (fewer than 3 unflagged repetitions) or moved. They were rerun together with their partner points (9 points in `rule9_rerun.csv`), and 6 of the 9 reran within 5% of the original.
 - The three that changed:
   - Two packed controls (N = 256 and 512) were 9.5% and 6.5% high in the original, inflated by interference. The rerun values (1.38 ns) match every other control in the L1d range.
   - H1 other-core went from 1.566 to 1.666 ns. Within the rerun, S_other is 1.666 / 1.524 = 1.09, still at or below 1.15.
 - No verdict changes.
+- The extension run itself (the H7 extension, the allocation repeats of 4.3, and the reruns above) was not rerun: 17 of its 39 points have fewer than 3 unflagged repetitions, so rule 9 is not met for them. (An earlier version of this section said that every untestable point was rerun. The closing audit found that this was wrong; AI-USE A-1.) The conclusions drawn from them are still bounded. The largest effect of the flag on any testable point is 7.5% (the E2a N = 512 control). The H7 knee is a 140% step (1.38 to 3.31 ns). The 4.3 discrepancy is a factor of 3, and it also appears in the tested interaction-run point (5.59 ns, not moved). So background load cannot have produced either conclusion, but the individual values from that run carry this caveat.
 
 ## 5. Correctness checks (PDF common requirement 4)
 

@@ -6,6 +6,7 @@ processed CSVs (every plotted number traces to data/processed/).
                      with each configuration's model FPR
   e3_lookup.png      1-thread throughput vs negative share, N1 and N3
   e3_latency.png     p50 / p95 / p99 at N3, 50% negatives
+  e3_latency_neg.png p50 and p99 vs negative share at N3 (closing audit)
   e4_insdel.png      cuckoo insert / delete throughput and evictions vs load
   e5_threads.png     throughput vs threads at N3, 50% negatives
   e6_build.png       build time per key at N1 and N3
@@ -108,6 +109,26 @@ def e3l(d, out):
     plt.close(fig)
 
 
+def e3ln(d, out):
+    """Tail latency vs negative share (the PDF asks for it against the
+    negative share, not only at 50%)."""
+    r = rows(d, "e3_latency.csv")
+    big = max(int(x["n"]) for x in r)
+    r = [x for x in r if int(x["n"]) == big]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    for ax, (col, lab) in zip(axes, (("p50_ns", "p50"), ("p99_ns", "p99"))):
+        for i, (f, p) in enumerate(CONFIGS):
+            v = sorted((float(x["neg_share"]), float(x[col])) for x in r if x["filter"] == f and x["param"] == p)
+            ax.plot([a * 100 for a, _ in v], [b for _, b in v], marker="o", ms=3, color=color(i), label=name(f, p))
+        ax.set_title(f"{lab}, N = {big:,} keys, 1 thread", fontsize=9)
+        ax.set_xlabel("negative queries (%)")
+        ax.set_ylabel(f"{lab} ns per lookup, timer cost removed")
+    axes[-1].legend(fontsize=7, ncol=2)
+    fig.tight_layout()
+    fig.savefig(os.path.join(out, "e3_latency_neg.png"))
+    plt.close(fig)
+
+
 def e4(d, out):
     r = rows(d, "e4_insdel.csv")
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
@@ -173,7 +194,7 @@ def main(argv):
     if len(argv) != 3:
         sys.exit(__doc__)
     os.makedirs(argv[2], exist_ok=True)
-    for f in (e2, e3, e3l, e4, e5, e6):
+    for f in (e2, e3, e3l, e3ln, e4, e5, e6):
         f(argv[1], argv[2])
 
 

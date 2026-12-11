@@ -39,6 +39,7 @@ The source is `env.txt` (commit 916fdab) unless stated otherwise.
 | Memory | 8 GB, one DDR4-3200 channel (25.6 GB/s peak) |
 | OS | Windows 11 Home build 26300, VBS and HVCI on |
 | Compiler | gcc 16.2.0 (MSYS2), `-std=c11 -O2 -Wall -Wextra -Werror -mavx2 -mfma`; scalar kernels add the two no-vectorize flags, checked in the generated code with a negative control |
+| Frequency | Windows Balanced plan, turbo boost mode hidden (`env.txt`), so the clock is neither fixed nor measured (R8). Efficiency is taken against peak_fma at the same thread count, which absorbs the turbo drop. SMT is on. |
 | Precision | FP32 kernels; every result checked against an FP64 reference |
 | Threads | Own pool, pinned in the order 2, 4, 6, 0, 3, 5, 7, 1 (one CPU per core, CPU 0's core last, then the siblings; R10). Each worker reads back its CPU; a migration would invalidate the row (none happened). |
 | Timing | QueryPerformanceCounter (10 MHz). Calls per repetition are calibrated so that a repetition lasts about 150 ms (at least 100 ms); 7 repetitions per point, interleaved in a shuffled order; a point whose repetitions spread more than 10% gets one more set of 7 (A2 concern 8). The median of all repetitions is the statistic (R1). |
@@ -109,7 +110,8 @@ Source: `e2_speedup.csv`, `roofs.csv`, plot `plots/e2_speedup.png`.
   peak_fma itself drops 6% (372 vs 396), so the probe confirms that SMT
   adds no FMA throughput here. H2 predicted "within 10%"; the loss is
   larger, so H2 is falsified at this step only.
-- **Sparse: SIMD is worth 4.3-5.0x; threads 3.1-3.5x; SMT adds 13-25%.**
+- **Sparse: SIMD is worth 4.3-5.0x; threads 3.1-3.5x; SMT adds 13-25% to
+  the SIMD SpMM** (and 1-7% to the scalar one).
   SpMM is latency-bound on scattered rows of B, and a second thread per
   core hides some of that latency, the opposite of dense. At 10% density
   SMT added 25%, beyond the 15% H3 allowed. With unflagged repetitions
@@ -247,7 +249,7 @@ Source: `e7_tuning.csv`, `winners.txt`. 2048 x 2048 at 1%, 1 thread.
   1.32x and the AVX2 gather 2.31x slower than row-major scalar at N = 64;
   both about 4x slower at N = 512.
 - **Width 16 is fastest at both N; width 32 is the slowest at N = 512**
-  (0.97 of width 8's time) and 1.69x slower than width 16 at N = 64,
+  (1.03 times width 8's time; width 8 takes 0.97 of width 32's time) and 1.69x slower than width 16 at N = 64,
   falsifying H10. Width 32 makes fewer passes over each row of A, so
   fewer passes are not what limits it. The mechanism was not isolated (no
   counters in this project); one candidate is that each nonzero then

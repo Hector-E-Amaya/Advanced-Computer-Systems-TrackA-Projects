@@ -9,6 +9,7 @@ Cover page and rubric map. Start with the report.
 | Performance results (40): throughput, p50/p95/p99, insert/delete vs load, statistics | report 4.2-4.6; [plots/](plots/) |
 | Analysis and insight (30): BPE, FPR and throughput tied to memory accesses, branches and caches | report section 4, recommendations in section 8 |
 | Reproducibility and AI use (15) | this README, [env.txt](env.txt), raw data with `meta.txt`, [reports/AI-USE.md](reports/AI-USE.md), report section 6 (correctness issue, FP validation pitfall, measurement artifact) |
+| Closing audit: every PDF requirement and rubric item quoted with its evidence and a judgement (answered / partial / missing) | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md); correctness findings in [reports/AI-USE.md](reports/AI-USE.md), "Closing audit" |
 
 | Also | Where |
 | --- | --- |

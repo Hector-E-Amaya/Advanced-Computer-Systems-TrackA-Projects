@@ -256,8 +256,10 @@ Hector was away; he had approved pushes and reruns in advance.
 Rule 9 result. This laptop's 15-22% idle load flags many repetitions at the
 10% threshold. The decision uses the median: a point with spread under 5%
 cannot be moved by 5% by any subset (60 points); points with at least 3
-unflagged repetitions moved under 5% (33 points); the rest were rerun, and 6
-of 9 matched within 5%. The 3 that changed do not change any verdict
+unflagged repetitions moved under 5% (33 points); the 5 untestable or
+moved points of the main and H1 runs were rerun with their partners, and 6
+of 9 matched within 5% (the extension run's own 17 untestable points were
+not rerun: closing audit A-1). The 3 that changed do not change any verdict
 (report 4.8). The extra run started at 27/19/24% load (right after the test
 runs) and has 98% of rows flagged; that is recorded, not hidden.
 
@@ -292,3 +294,36 @@ to record free memory at its start.
 
 Not yet checked on the real machine: the changed power-plan, WSL,
 VBS-registry and memory sections, and `grant_lock_pages`.
+
+## Closing audit (2026-12-11)
+
+Hector asked for an audit of the hypotheses, the tests and the analysis
+("whether anything was missed or any bugs or errors in analysis"). Method:
+every headline number was recomputed from the raw CSVs by a separate
+script that does not use `process.py` (csv module and medians only).
+That covers M1 S values and clock ratios, every E2a Delta and both knees,
+the H7 extension, E2b B, the interaction table, VTune ratios and the rule 9
+counts. Every number in the report prose was then compared with that
+recomputation or with a processed CSV. The PDF requirements were mapped
+to evidence, the raw-row gate was rerun on all 1644 timing rows (0
+failures), and `tests/test_chase.c` (36/36) and `tests/test_process.sh`
+(5/5, byte-identical) were rerun in the container.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| A-1 | Report 4.8 and this log said every point that rule 9 could not test was rerun. In fact the extension run (H7 extension, allocation repeats, rule 9 reruns) has 17 of 39 points with fewer than 3 unflagged repetitions, and they were not rerun. | Report 4.8 now states this and bounds it: the largest flag effect on any testable point is 7.5%, while the H7 knee is a 140% step and the 4.3 discrepancy is 3x (also seen in a tested point). No verdict changes. |
+| A-2 | "269 of 1056 in the main run" counted the warm-up rows and the excluded pre-fix H1 rows. The figure was not in any processed CSV. | Replaced by 217 of the 935 timed repetitions, the sum of `n_busy_flagged` in `rule9_busy.csv`. |
+| A-3 | H1 other-core: "the small rest is the two-core turbo drop" overstated it. The clock drop explains about a third of the 3.6%, and the remaining 2% is under the rule 8 threshold. | Reworded with the numbers. |
+| A-4 | Not an error: the cycle counts assumed a 2.0 GHz TSC. | The TSC rate measured against QPC on this laptop (1.997 GHz, A3 run log) is now cited, so the 3.59 GHz clock is a measured figure. |
+
+Everything else checked matched to the printed precision: H1-H4 S and
+clock ratios, bandwidth figures (20.5, 23.7, 18.7 GB/s), E2a Delta
+plateaus and steps (1.91, 9.72, ratio 5.09), the L1d step of the control
+(1.37 to 3.81 ns), the allocation repeats, the E2b B values, the
+interaction Deltas (+12.2, +2.45, +46, +42 ns), H10 walks per load, and
+the mutant and test counts.
+
+Relevance (Hector: does the work answer what the PDF asks?): every A1
+requirement and rubric item is quoted with its evidence in
+`reports/REQUIREMENTS_AUDIT.md`. All are answered. Counters cover a
+subset of runs (partial, stated). Nothing is off-target.

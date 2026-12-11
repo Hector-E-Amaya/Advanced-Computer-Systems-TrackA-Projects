@@ -120,3 +120,29 @@ None yet.
   Bloom down and speed cuckoo up (branch behaviour, H3); throughput and
   latency rank xor8 and Bloom 1% in opposite orders (4.2, 4.3); XOR
   reaches the DRAM line rate at 4 threads (H7).
+
+## Closing audit (2026-12-11)
+
+Hector asked for an audit of the hypotheses, the tests and the analysis,
+and of whether the work answers what the PDF asks
+(`reports/REQUIREMENTS_AUDIT.md`). Method: a separate script (csv module
+and medians only, not `process.py`) recomputed from
+`data/raw/b2_20261211T133430Z/` every lookup rate (all 48), every E5
+speedup, every N3 FPR with its Wilson interval and overhead, every N3
+latency percentile, every build cost (with `build_fix` replacing the
+original builds) and the flag counts. Every number in the report prose
+was compared with these values or with the processed CSVs. Except for the
+items below, they matched to the printed precision. Rates whose median
+falls between two repetitions differ in the last digit from 1000 /
+median ns, because the processed CSV takes the median of the rates.
+These are consistent and are not errors.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| A-1 | Report 4.6 said "cuckoo costs only 1.44-1.85x the slowest Bloom build". Those are cuckoo8's ratios only. Cuckoo12 and cuckoo16 cost 1.99-2.43x. Also, H8 did not say which Bloom to compare against. `process.py`, written after the data, used the slowest (0.1%), the strictest reading. Against Bloom 1% or 5% every cuckoo build is at least 2.3x, so that part of H8 would hold. | 4.6 now gives the per-filter ratios, says that the comparison was fixed after the data, and gives the result under the other reading. The verdict stays falsified under the strictest reading, with this stated. |
+| A-2 | The PDF asks for "tail latency vs. negative-lookup share". The data existed (0/50/90% at both sizes), but the report and plot showed 50% only. | 4.3 now states the trend: Bloom 1% p99 186 / 209 / 259 ns, the others flat. A new plot, `plots/e3_latency_neg.png`, is drawn from `e3_latency.csv`. |
+| A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row. | Row added: Balanced plan, turbo hidden, frequency not fixed or measured. The same row was added to A2. |
+| A-4 | PDF common requirement 6 (negative/failure case): the cases were measured but not collected or labelled. | New report section 6b. |
+| A-5 | The xor8 timer note applied to the 0% negative point only: at 50% and 90% the timer p99 is 15 ns. | Wording made specific. |
+
+No verdict changes.

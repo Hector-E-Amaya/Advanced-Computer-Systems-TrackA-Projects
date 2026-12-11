@@ -39,9 +39,10 @@ otherwise. Same laptop as A1 and A2.
 | Memory | 8 GB, one DDR4-3200 channel |
 | OS | Windows 11 Home build 26300, VBS and HVCI on |
 | Compiler | gcc 16.2.0 (MSYS2), `-std=c11 -O2 -Wall -Wextra -Werror -mavx2 -mfma` |
+| Frequency | Windows Balanced plan; the turbo boost mode is hidden in this plan (`env.txt`: PERFBOOSTMODE), so the clock is neither fixed nor measured in A3 (no VTune). Comparisons are made inside one sitting. SMT is on (8 logical CPUs). |
 | Threads | Pinned in A2's order (2, 4, 6, 0, then the siblings); a migration would invalidate the row (none happened) |
 | Throughput | A stream of 2^21 queries (the given share negative, members in random order), calls calibrated to at least 100 ms per repetition, 7 repetitions interleaved in a shuffled order, one more set of 7 when the spread exceeds 10%; the median is the statistic (R1) |
-| Latency | 2^16 single queries timed with `rdtscp` and fences; the median cost of an empty timed region (15 ns) is subtracted; a percentile below the timer's own p99 would be reported as "below timer resolution" (R5): none at N3; at N1, xor8's p50 (16 ns) is under the timer p99 (16.5 ns) and is not interpreted |
+| Latency | 2^16 single queries timed with `rdtscp` and fences; the median cost of an empty timed region (15 ns) is subtracted; a percentile below the timer's own p99 would be reported as "below timer resolution" (R5): none at N3; at N1 with 0% negatives, xor8's p50 (16 ns) is under that point's timer p99 (16.5 ns) and is not interpreted |
 | FPR | 10^7 independent negatives per configuration and size, with the 95% Wilson interval |
 | Correctness | Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
 | Background load | Per repetition, the busiest CPU outside the run; flagged above 10%. Points with every repetition flagged are rerun at the end (R9); verdicts are recomputed from unflagged repetitions (R7) |
@@ -190,6 +191,17 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
   the same choice.
 - The p50 values split into two groups, about 31-38 ns and 91-105 ns,
   by whether a query's lines are usually in the 8 MiB L3.
+- **Tail latency vs. negative share (N3, 0% / 50% / 90%, `e3_latency.csv`, plot `plots/e3_latency_neg.png`).**
+  - Only the Bloom filters that are mostly in L3 move. Bloom 1% has p50
+    28.5 / 37.1 / 41.6 ns and p99 186 / 209 / 259 ns; Bloom 5% has p50
+    26.0 / 31.0 / 33.1 ns. The more negatives, the slower: the same
+    direction as their throughput (4.2), consistent with the early-exit
+    branch.
+  - XOR, cuckoo12, cuckoo16 and Bloom 0.1% stay within 4% at p50 and
+    within 8% at p99. Their queries are dominated by misses that do not
+    depend on the answer.
+  - Cuckoo8's p99 is not monotonic (300 / 267 / 336 ns), so its tail is
+    not interpreted beyond "no trend".
 
 ### 4.4 Cuckoo inserts and deletes vs. load (E4; H6)
 
@@ -258,8 +270,13 @@ Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
 - **XOR costs at least 4.2x the slowest Bloom build** (H8 part 1): it
   hashes every key into three slots, counts, then peels, touching random
   slots several times. It needed no retries at any size.
-- **Cuckoo costs only 1.44-1.85x the slowest Bloom build**, under the 2x
-  H8 predicted, so H8 is falsified. Its evictions are cheap on average:
+- **Cuckoo8 costs only 1.44x (N3) and 1.85x (N1) the slowest Bloom
+  build** (0.1%), under the 2x H8 predicted, so H8 is falsified. Cuckoo12
+  and cuckoo16 cost 2.0-2.4x it (1.99x for cuckoo12 at N1). The verdict
+  uses the strictest reading of "a Bloom build", the slowest one. H8 did
+  not say which Bloom, and `process.py` fixed this choice after the data
+  existed. Against Bloom 1% or 5%, every cuckoo build costs at least 2.3x,
+  and that part of H8 would hold. Its evictions are cheap on average:
   about 0.9 per key over the whole fill (`kicks` / n), since most inserts
   happen at low load (4.4).
 - Bloom's cost rises with k and with table size: it sets k bits in one
@@ -313,6 +330,19 @@ Taken from what actually happened (A2 concern 7); details in
    power-of-two table doubled and cuckoo ran at 47.5% load. Caught in
    container smoke data before any laptop run; a check now builds every
    planned size and requires 95% load.
+
+## 6b. Where a technique does not help (PDF common requirement 6)
+
+- **SMT does nothing for XOR at 8M keys:** xor8 gains 2% from 4 to 8
+  threads, because its three random line reads per query already
+  saturate the memory path (4.5).
+- **Cuckoo8 at 95% load is past its limit:** one of 7 timed builds
+  refused 0.41% of its keys (4.4). An 8-bit cuckoo filter should not be
+  planned at 95%.
+- **Bloom's early exit hurts its in-cache case.** Negatives should be
+  cheaper, but they halve Bloom 5%'s throughput at 1M keys (4.2).
+- **XOR's batch-throughput win reverses for single queries:** its p50
+  is 2.5x Bloom 1%'s at 8M keys (4.3).
 
 ## 7. Limitations
 

@@ -1,0 +1,63 @@
+# A3 requirements audit: does the work answer what the PDF asks?
+
+Closing audit, 2026-12-11 (Hector: check that the work relates to what
+is asked, as well as its correctness). Each PDF requirement and rubric
+item is quoted with the evidence and a judgement: **answered**,
+**partial** (with the gap stated) or **missing**. Correctness findings
+are in `AI-USE.md`, "Closing audit".
+
+## Scope and learning goals
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Implement a blocked Bloom filter baseline plus two advanced filters chosen from: XOR ..., Cuckoo ..., Quotient ..." | Blocked Bloom, XOR (static), cuckoo (insert, lookup, delete) in `src/filters.c` | answered |
+| "Quantify bits per entry vs. false positive rate." | E2, `e2_accuracy.csv`, `plots/e2_fpr_space.png` | answered |
+| "Measure lookup, insert, and delete throughput where supported." | Lookup for all filters (E3); insert and delete for cuckoo vs load (E4); bulk insert (build) for all (E6) | answered |
+| "Characterize p95/p99 lookup latency and negative-lookup-heavy workloads." | `e3_latency.csv` at 0/50/90% negatives; report 4.3 | answered. Before the audit, the report showed latency at 50% only. The negative-share trend and `plots/e3_latency_neg.png` were added. |
+| "Explain static vs. dynamic tradeoffs, load factor effects, clusters/evictions, and cache behavior." | Report 4.1-4.6 and section 8 (XOR static vs cuckoo dynamic; evictions vs load; table bytes against L2 and L3) | answered. The branch-misprediction explanations are not measured with counters, and the report says so. |
+
+## Experimental knobs
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Set size: e.g., 1M, 5M, 10M keys, scaled to available memory." | 0.996M, 3.98M, 7.97M (0.95 x 2^20, 2^22, 2^23, so that cuckoo is at 95% load) | partial. All three sizes are used for accuracy, but lookups, latency, threads and builds use N1 and N3 only (stated in report 7). |
+| "Target FPR: 5%, 1%, and 0.1% where practical." | Bloom at all three; XOR 8/16 and cuckoo 8/12/16 give their own FPRs | answered |
+| "Negative lookup share: 0%, 50%, 90%." | All three, for throughput and latency | answered |
+| "Load factor for dynamic filters: sweep from moderate to high occupancy." | Cuckoo 0-95% in 5% bands (E4) | answered |
+| "Fingerprint width: 8, 12, 16 bits for fingerprint-based filters." | Cuckoo 8/12/16; XOR 8/16 (12-bit XOR was not built) | answered for cuckoo. Partial for XOR (2 of 3 widths). |
+| "Threads: 1, 2, 4, 8, etc., if concurrency is implemented." | Read-only scaling at 1/2/4/8 (E5) | answered |
+
+## Required experiments and plots
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| "Space vs. accuracy: measured bits per entry and achieved FPR on an independent negative set." | 10^7 disjoint negatives per configuration and size, with Wilson intervals; every model within R4 (24/24) | answered |
+| "Lookup throughput and tail latency vs. negative-lookup share." | `plots/e3_lookup.png`, `plots/e3_latency_neg.png` (added in the audit), report 4.2 and 4.3 | answered (the latency part was partial before the audit) |
+| "Insert/delete throughput for dynamic filters vs. load factor; record failure rates, evictions, or cluster statistics." | `plots/e4_insdel.png`; evictions per insert, failures per band; the cuckoo8 build failure (0.41%) | answered |
+| "Thread scaling for read-only or read-mostly workloads if concurrency is implemented." | `plots/e5_threads.png`, report 4.5 | answered |
+| "Describe a subtle correctness issue, false-positive validation pitfall, or measurement artifact discovered during implementation." | Report 6: the Bloom FPR bug (B3-1 to B3-3), the build-timing artifact (B3-6), the sizing error (B3-4) | answered |
+
+## Common requirements
+
+| PDF text | Evidence | Judgement |
+| --- | --- | --- |
+| AI-use note | `reports/AI-USE.md` | answered |
+| Hypotheses before results | `HYPOTHESES.md` (ef11fea) | answered |
+| "Controlled methodology: ... frequency/governor ..." | Report 2. A frequency row was added in the audit: Balanced plan, turbo not controllable, not measured | answered. Frequency is documented, not measured. |
+| Correctness and sanity checks | Report 5: 23 + 17 checks, 5 mutants, a false-negative stop before timing | answered |
+| Reproducible repository | Scripts, raw data, processed data, README; `test_process.py` | answered |
+| "Negative/failure case: show where the chosen technique does not help, breaks down, or is misleading." | Report 6b (added in the audit, collecting cases already measured): SMT for XOR, cuckoo8 at 95%, Bloom's early exit, XOR single-query latency | answered (before the audit the cases were present but not labelled) |
+
+## Rubric (180 points)
+
+| Category | Judgement |
+| --- | --- |
+| Implementation (60): "Blocked Bloom plus two advanced filters with correct API and validation." | answered |
+| Experiment design (35): "FPR, load factor, negative-rate, and size sweeps with fair parameters." | answered. The size sweep is partial for throughput (two sizes). |
+| Performance results (40): "Throughput, tail latency, insert/delete behavior, and statistics." | answered: medians, spreads, Wilson intervals |
+| Analysis and insight (30): "Connects BPE/FPR/throughput to internals and cache behavior." | answered, with no counters (stated) |
+| Reproducibility and AI-use (15): "Scripts, raw data, AI-use note, and pitfall/bug discussion." | answered |
+
+Nothing in A3 is off-target. The remaining partial items (two sizes for
+throughput, no 12-bit XOR, no counters) are stated in the report's
+limitations.

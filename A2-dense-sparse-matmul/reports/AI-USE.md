@@ -119,3 +119,30 @@ its verdict. Entries where the AI was wrong stay in the log.
   0.85x (5, first written as 4), the 4096 payback range (0.35, first
   written as 0.36), and the roofline statement (under the L2 roof, not
   all under the L3 roof).
+
+## Closing audit (2026-12-11)
+
+Hector asked for an audit of the hypotheses, the tests and the analysis.
+Method: a separate script (csv module and medians only, not
+`process.py`) recomputed from `data/raw/b2_20261211T130356Z/` the G2-1
+replacement (44 all-flagged points, the same 44 in `rerun.csv`), every
+roof, the E2 speedups, every d* with its bracket, H5's max/min per
+series, and the run-level checks per stage. Every number in the report
+prose was compared with that recomputation or with the processed CSVs
+(E4-E8, `e6_roofline.csv`, `g2_rerun.csv`), including the roofline
+statements about hollow points. All of them matched to the printed
+precision except:
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| A-1 | Report 4.6 said width 32 was the slowest at N = 512 "(0.97 of width 8's time)". That has the ratio backwards: width 32 takes 2.296 ms and width 8 takes 2.234 ms, so width 32 takes 1.03 times width 8's time. The verdict table ("8/32 time 0.97") and the verdict were right. | Reworded with both directions stated. |
+| A-2 | Report 4.1 said "SMT adds 13-25%" for sparse in general. That holds for the SIMD SpMM only; the scalar SpMM gains 1-7%. | The kernel is now named. Section 8 already said "SIMD SpMM". |
+| A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row; R8 and the limitations covered it. | Row added to report 2: Balanced plan, turbo hidden, not measured, efficiency against peak_fma at the same thread count. |
+
+PDF requirements map, checked: square and rectangular sizes, densities
+0.1-50% plus 100%, threads 1-8, row- and column-major B, dense tiling
+and SpMM tile width (E7), scalar and SIMD single-thread baselines,
+SIMD-only, threads-only and combined effects (E2), the cross-over plot
+with d* (E3), working-set sweep (E5), roofline with measured roofs (E6),
+the AI-resilience case (report 6), conversion amortization (E8),
+limitations and recommendations (report 7, 8). The requirement-by-requirement judgement (Hector: does the work answer what is asked?) is in `reports/REQUIREMENTS_AUDIT.md`. Nothing is off-target. C's layout is not varied (the PDF says "where helpful").

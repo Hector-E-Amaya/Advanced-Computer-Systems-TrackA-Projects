@@ -16,6 +16,7 @@ Cover page and rubric map. Start with the report.
 | Raw data (never edited) | [data/raw/](data/raw/) |
 | Processed data and verdicts | [data/processed/](data/processed/) (from `scripts/process.py`) |
 | Plots | [plots/](plots/) (from `scripts/plots.py`) |
+| Closing audit: every PDF requirement and rubric item quoted with its evidence and a judgement (answered / partial / missing) | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md); correctness findings in [reports/AI-USE.md](reports/AI-USE.md), "Closing audit" |
 
 ## Reproduce the environment capture
 
