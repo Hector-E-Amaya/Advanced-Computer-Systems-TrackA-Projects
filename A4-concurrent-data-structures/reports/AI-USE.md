@@ -196,3 +196,36 @@ counters (E7), which needs one elevated VTune run.
   and prefill). Rare events use a small sample-after value, because
   VTune's counts are multiples of it. Not yet run: H10 stays
   "not measured".
+
+### E7 counters: run and processed (2026-12-11)
+
+Hector ran `tools/run_vtune_all.sh` elevated: 18 runs, 0 failures, all 7
+events accepted (`data/raw/vt_20261211T191122Z/meta.txt`). The files
+were copied from the laptop as text with a SHA-256 check per file (37 of
+37 matched). The first copy, as a base64 archive, failed to decode: my
+transcription error, caught by the checksum, not a data problem. The
+three-line VTune logs were not copied; they stay on the laptop:
+
+| File | SHA-256 |
+| --- | --- |
+| A1 `H13_4k_n6144_alone.vtune.log` | e5889787cc05305b7194532159a5f3d2ec4ce79534b74c8e831c0a33a1766caa |
+| A1 `H13_4k_n6144_other.vtune.log` | 9ef090c337f471cdd2d64b735a5a3f0abf52dd09e870c90f4e87f20af95fbb3f |
+| A1 `H13_4k_n6144_sibling.vtune.log` | 9cd809e61062b0efdfefc7c1006a5a7fb2eadd80f37dfebdd6a35e0a43c35e91 |
+
+(The A4 logs' checksums were printed in the same transfer; their
+content is VTune's own progress output and no number is taken from
+them.)
+
+New: `scripts/process_vtune.py` (difference of the 2- and 6-repetition
+runs; sample counts and a Poisson standard error per value; a whole-run
+upper bound as a cross-check), `tests/test_process_vtune.py` (byte
+reproduction, parse check, an independent recompute of 27 values with 0
+mismatches, a negative control). `verdicts.csv` now points H10 to
+`e7_verdicts.csv` instead of "not measured".
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| E7-1 | My H10 prediction was wrong on three bounds. I predicted at least 0.3 forwarded loads per striped lookup at 4 threads, from "3 of 4 lock lines were last written by another core". Measured: 0.0009, and cycles per lookup do not rise (146.4 to 142.6). The same reasoning was behind H2, which E2 had already falsified. Coarse (0.39) and same-line atomics (0.44) also fell short of 0.5. | Verdict recorded as falsified, with no change to the bounds. The report (4.9) states what the counters establish and leaves the lock-line mechanism open, with the two readings and the event that would separate them. |
+| E7-2 | One run of the 4-thread update point repeated its 6 repetitions (12 rows), because its spread exceeded 10% and the runner adds a set. | The method sums operations over all rows of each run, so the extra set is counted on both sides of the difference. No fix needed; stated here. |
+| E7-3 | Two per-operation values came out slightly negative (L3 misses for striped lookup at 4 threads; machine clears for the 64-byte atomic counters). | Sampling noise of a difference of small counts. The report says so under its table; no verdict uses them. |
+| E7-4 | The 4.2 text had said part of the 7 ns per-lookup increase "may be the lower all-core turbo clock (not measured)". | Replaced with the measured split from the E7 run: 4.5% lower clock, 4.2% more time not executing, 2.6% fewer cycles per lookup. The E7 run's own times are used, because it is a separate run from E2. |

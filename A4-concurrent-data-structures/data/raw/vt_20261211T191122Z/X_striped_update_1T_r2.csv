@@ -1,0 +1,3 @@
+exp,mode,workload,strategy,stripes,stride,n,threads,place,cpus,rep,pos,rounds,ops,ns,ns_per_op,mops,thread_imbalance,hit_rate,ins_ok,era_ok,size_after,refills,p50_ns,p95_ns,p99_ns,timer_p50_ns,timer_p99_ns,migrated,max_other_busy,busy_cpu,busy_flag,avail_mib,seed
+E7,tput,update,striped,1024,64,10000,1,spread,2,0,0,1,3547663,152007889,42.8473,23.3387,1.0000,-1.0000,886627,886601,10026,0,0.0,0.0,0.0,0.0,0.0,0,0.0000,0,0,1105,7
+E7,tput,update,striped,1024,64,10000,1,spread,2,1,0,1,3547663,153340042,43.2228,23.1359,1.0000,-1.0000,886986,886969,10017,0,0.0,0.0,0.0,0.0,0.0,0,0.1111,4,1,1101,7

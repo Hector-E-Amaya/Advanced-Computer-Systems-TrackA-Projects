@@ -129,12 +129,55 @@ def counts(a, b):
 
 
 def vtune_latest():
-    """events.csv per VTune run name; a later vt_ run replaces an earlier run of that name."""
+    """events.csv per VTune run name; a later vt_ run replaces an earlier run of that name.
+    H13 runs are left out: their process totals mix the victim with its co-runner
+    threads, so they are read per thread by h13_threads()."""
     latest = {}
     for d in sorted(x for x in glob.glob(os.path.join(RAW, "vt_*")) if os.path.isdir(x)):
         for path in glob.glob(os.path.join(d, "*.events.csv")):
-            latest[os.path.basename(path)[:-len(".events.csv")]] = path
+            name = os.path.basename(path)[:-len(".events.csv")]
+            if not name.startswith("H13_"):
+                latest[name] = path
     return latest
+
+
+def h13_threads():
+    """H13 per-thread VTune counts (run_vtune.sh --only H13): one row per placement.
+    The victim is the thread that retired the most instructions (the main thread
+    runs the victim chase in every placement); every other thread with loads is a
+    co-runner thread. Per-load values use the victim's own counts."""
+    runs = {}
+    for d in sorted(x for x in glob.glob(os.path.join(RAW, "vt_*")) if os.path.isdir(x)):
+        for path in glob.glob(os.path.join(d, "H13_*.threads.csv")):
+            runs[os.path.basename(path)[:-len(".threads.csv")]] = path
+    out = []
+    for name in sorted(runs):
+        path = runs[name]
+        with open(path, newline="") as fh:
+            thr = [{k.replace("Hardware Event Count:", ""): v for k, v in r.items()} for r in csv.DictReader(fh)]
+        num = lambda r, k: float(r[k])
+        thr.sort(key=lambda r: (-num(r, "INST_RETIRED.ANY"), r["TID"]))
+        v = thr[0]
+        co = [r for r in thr[1:] if num(r, "MEM_INST_RETIRED.ALL_LOADS") > 0]
+        with open(path[:-len(".threads.csv")] + ".csv", newline="") as fh:
+            timing = list(csv.DictReader(fh))
+        timed = [float(r["ns_per_access"]) for r in timing if r["warmup"] == "0"]
+        loads = num(v, "MEM_INST_RETIRED.ALL_LOADS")
+        walks = num(v, "DTLB_LOAD_MISSES.WALK_COMPLETED")
+        clk = num(v, "CPU_CLK_UNHALTED.THREAD")
+        co_loads = sum(num(r, "MEM_INST_RETIRED.ALL_LOADS") for r in co)
+        co_walks = sum(num(r, "DTLB_LOAD_MISSES.WALK_COMPLETED") for r in co)
+        co_l3 = sum(num(r, "MEM_LOAD_RETIRED.L3_MISS") for r in co)
+        out.append([name, timing[0]["place"], rel(path), v["TID"], int(loads), int(walks),
+                    f(walks / loads, 4), f(num(v, "DTLB_LOAD_MISSES.STLB_HIT") / loads, 4),
+                    f(num(v, "DTLB_LOAD_MISSES.WALK_ACTIVE") / walks, 1),
+                    f(num(v, "MEM_LOAD_RETIRED.L3_MISS") / loads, 4), f(clk / loads, 1),
+                    f(clk / num(v, "CPU_CLK_UNHALTED.REF_TSC"), 3), f(num(v, "INST_RETIRED.ANY") / clk, 3),
+                    len(co), f(co_walks / co_loads, 4) if co_loads else "", f(co_l3 / co_loads, 4) if co_loads else "",
+                    len(timed), f(statistics.median(timed)), f(min(timed)), f(max(timed)),
+                    sum(r["busy_flag"] == "1" for r in timing if r["warmup"] == "0"),
+                    min(int(r["avail_mib"]) for r in timing)])
+    return out
 
 
 def vtune_counts(path):
@@ -471,6 +514,14 @@ def main():
                          + f"; N=8192: {f(at8k, 4)}",
                          "between knees < 0.1; N=8192 >= 0.5", "between >= 0.1, or N=8192 < 0.5",
                          verdict(max(between) < 0.1 and at8k >= 0.5, max(between) >= 0.1 or at8k < 0.5)])
+
+    h13 = h13_threads()
+    write("h13_threads.csv", ["run", "place", "file", "victim_tid", "victim_loads", "victim_walks",
+                              "walks_per_load", "stlb_hits_per_load", "walk_active_cycles_per_walk",
+                              "l3_miss_per_load", "cycles_per_load", "clk_per_ref", "ipc",
+                              "co_threads", "co_walks_per_load", "co_l3_miss_per_load",
+                              "timed_reps", "median_ns_per_access", "min_ns_per_access",
+                              "max_ns_per_access", "busy_flagged_reps", "min_avail_mib"], h13)
 
     boot = [x for x in h8 if x[1].startswith("holder at boot")]
     late = [x for x in h8 if x[1].startswith("single") or x[1].startswith("chunks")]

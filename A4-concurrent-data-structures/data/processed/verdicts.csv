@@ -8,4 +8,4 @@ H6,update 1e5 4T: unpadded/padded >= 1.15 at S=16; within 5% at S=1024,S=16 1.28
 H7,1e5: gsize/striped update 4T >= 1.20; lookup within 5% (all T); update 1T within 10%,update 4T 1.14; update 1T 1.07; lookup 1/2/4/8T 0.959/1.04/1/1.01,inconclusive,insufficient data,1
 H8,"e(4): coarse >= 0.8; striped 1e6 lookup,mixed <= 0.15; striped lookup 1e4 >= 0.15",coarse min 1.14; striped 1e6 lookup 0.0625 mixed 0.0662; striped lookup 1e4 0.0571,inconclusive,inconclusive,0
 H9,mixed p99: coarse 1e4 4T/1T >= 5; striped 1e6 4T/1T <= 3; coarse 8T >= 4T,coarse 1e4 4T/1T 75.1; striped 1e6 4T/1T 1.17; coarse 1e4 8T/4T 2.52,confirmed,confirmed,0
-H10,"XSNP_FWD per op (E7, VTune)",not measured (E7 needs an elevated VTune run),not measured,not measured,0
+H10,"XSNP_FWD per op (E7, VTune)",from the E7 VTune runs: see e7_verdicts.csv,see e7_verdicts.csv,see e7_verdicts.csv,0

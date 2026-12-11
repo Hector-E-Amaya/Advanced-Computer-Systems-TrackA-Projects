@@ -1,0 +1,5 @@
+exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed
+H13_4k_n6144_sibling,chase,4k:page,6144,393216,sibling,2,3,0,1,0,14948327,step,4935305,10000000,493530500,33.015768,1,0,0,1,16349690,33128023.5,0.6129,4,1,435,7
+H13_4k_n6144_sibling,chase,4k:page,6144,393216,sibling,2,3,1,0,0,14948327,step,5925661,10000000,592566100,39.640965,1,0,0,1,14948288,25226363.8,0.6842,4,1,386,7
+H13_4k_n6144_sibling,chase,4k:page,6144,393216,sibling,2,3,2,0,0,14948327,step,3040360,10000000,304036000,20.339132,1,0,0,1,14948288,49166177.7,0.1053,6,1,460,7
+H13_4k_n6144_sibling,chase,4k:page,6144,393216,sibling,2,3,3,0,0,14948327,step,3017554,10000000,301755400,20.186567,1,0,0,1,15181855,50311792.3,0.2000,5,1,466,7

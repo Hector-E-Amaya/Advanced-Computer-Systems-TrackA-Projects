@@ -1,0 +1,4 @@
+run,place,file,victim_tid,victim_loads,victim_walks,walks_per_load,stlb_hits_per_load,walk_active_cycles_per_walk,l3_miss_per_load,cycles_per_load,clk_per_ref,ipc,co_threads,co_walks_per_load,co_l3_miss_per_load,timed_reps,median_ns_per_access,min_ns_per_access,max_ns_per_access,busy_flagged_reps,min_avail_mib
+H13_4k_n6144_alone,alone,data/raw/vt_20261211T191823Z/H13_4k_n6144_alone.threads.csv,4264,46000138,28200846,0.6131,0.0609,42.9,0.1783,107.4,1.828,0.023,0,,,3,44.9594,44.8363,46.4552,0,1051
+H13_4k_n6144_other,other,data/raw/vt_20261211T191823Z/H13_4k_n6144_other.threads.csv,19752,74000222,39801194,0.5379,0.0459,43.6,0.2731,120.1,1.617,0.019,4,0.8432,0.0294,3,74.3034,72.4470,75.7856,2,693
+H13_4k_n6144_sibling,sibling,data/raw/vt_20261211T191823Z/H13_4k_n6144_sibling.threads.csv,4148,106000318,83602508,0.7887,0.0396,45.2,0.0047,54.6,1.663,0.042,5,0.7487,0.0026,3,20.3391,20.1866,39.6410,3,386

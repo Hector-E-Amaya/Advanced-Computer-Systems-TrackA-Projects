@@ -339,3 +339,18 @@ and the clock. The extra events are kept only if VTune accepts them, and
 a per-thread report is written, because the victim and the co-runner are
 threads of one process. Not yet run; the report's H13 paragraph stands
 until it is.
+
+H13 counters: run and processed (same day). Hector ran
+`tools/run_vtune_all.sh` elevated; the A1 part collected 3 runs, 0 failed,
+with WALK_ACTIVE and L3_MISS accepted (`data/raw/vt_20261211T191823Z/`).
+The files were copied from the laptop as text with a SHA-256 check per
+file (10 of 10 matched); the three `.vtune.log` files stayed on the
+laptop, and their checksums are listed in A4's AI-USE (E7 section).
+`process.py` now writes `h13_threads.csv` (victim thread and co-runner
+threads per placement) and leaves H13 out of `vtune.csv`, whose process
+totals would mix the two.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| H13-1 | The counter run did not reproduce the main run's sibling slowdown: the victim's accesses took 20.2-39.6 ns with a sibling, faster than alone (45.0). That run had the least free memory (386 MiB) and every timed repetition busy-flagged. | H13's verdict stays on the main run. The report presents the counters as describing their own run, and draws only what holds within it: walk length is the same in every placement (42.9-45.2 cycles), and time per access follows L3 misses per load (0.178 alone, 0.273 other core, 0.005 sibling), not walks. |
+| H13-2 | An interrupted first attempt (Ctrl-C) may have left a partial `vt_` folder on the laptop with no `result` line. | Not copied; only the complete run (`result: 3 collected, 0 failed`) is used. |

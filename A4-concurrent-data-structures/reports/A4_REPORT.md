@@ -2,7 +2,8 @@
 
 ECSE 4320/6320, Track A, project A4. One laptop, Windows 11.
 Every number in this report comes from a file in `data/processed/`, made by
-`scripts/process.py` from `data/raw/`. The file is named next to each table.
+`scripts/process.py` (E2-E6) or `scripts/process_vtune.py` (E7, hardware
+counters) from `data/raw/`. The file is named next to each table.
 Differences and ratios written in the text are plain arithmetic on those
 numbers. The hypotheses and rules were committed before any measurement,
 in `reports/HYPOTHESES.md` (commit 578a4f0), and were not edited
@@ -54,7 +55,7 @@ otherwise. Same laptop as A1 to A3.
 | OS | Windows 11 Home build 26300, VBS and HVCI on |
 | Compiler | gcc 16.2.0 (MSYS2), `-std=c11 -O2 -g -Wall -Wextra -Werror` |
 | Lock | SRWLOCK on Windows (measured); `pthread_rwlock` on Linux (used only for ThreadSanitizer and Helgrind) |
-| Frequency | Windows Balanced plan; the turbo mode is hidden in this plan (`env.txt`: PERFBOOSTMODE). The clock is not fixed, and in A4 it is not measured (no VTune run). Speedups therefore include any turbo drop as more cores get busy (R6). SMT is on. |
+| Frequency | Windows Balanced plan; the turbo mode is hidden in this plan (`env.txt`: PERFBOOSTMODE). The clock is not fixed. Speedups therefore include any turbo drop as more cores get busy (R6). E7 measures it for the counter runs (4.9): about 4-10% lower with 4 busy cores than with 1. SMT is on. |
 | Threads | Pinned in A2's order (CPUs 2, 4, 6, 0, then 3, 5, 7, 1), so 1-4 threads use one CPU per core and 8 threads use both siblings of every core. Each thread records rdtsc after a spin barrier; wall time runs from the earliest start to the latest end. A migration would invalidate the row; none happened. |
 | Repetitions | 7 per point, interleaved in a shuffled order. A point that spread more than 10% got one more set of 7 (76 of 188 points). The median is the statistic (R1). Operations per repetition were calibrated to about 150 ms; 20 repetitions of 2 points came in under the 100 ms target (`checks.csv`; shortest 59.6 ms; the two points, from `run.csv`, are insert-only striped at n = 10^4 with 2 and 4 threads). |
 | Correctness gate | After every repetition, outside the timer: the structural check, size = size before + inserts - erases, and no find returning another key's value (R3). 0 failures in 1,848 repetitions. |
@@ -89,10 +90,10 @@ the same strategy; e(p) is the Karp-Flatt serial fraction (R5).
 | H7 | one shared count: update 4T >= 20% slower; lookup within 5%; update 1T within 10% | update 4T 1.14x; 1T 1.07x; lookup 0.96-1.04x | inconclusive | insufficient data |
 | H8 | coarse e(4) >= 0.8; striped 10^6 lookup and mixed e(4) <= 0.15; striped lookup 10^4 e(4) >= 0.15 | coarse min 1.14; 0.063 and 0.066; 0.057 | inconclusive | inconclusive |
 | H9 | mixed p99: coarse 10^4 4T/1T >= 5; striped 10^6 4T/1T <= 3; coarse 8T >= 4T | 75.1x; 1.17x; 2.52x | confirmed | confirmed |
-| H10 | XSNP_FWD per operation (E7, VTune) | not measured: E7 needs an elevated VTune run | not measured | not measured |
+| H10 | XSNP_FWD per op: striped lookup 10^4 4T >= 0.3 and 1T < 0.05; coarse 4T >= 0.5; atomic same line >= 0.5 per increment, 64 B apart < 0.05 | 0.0009 and 0; 0.39; 0.44 and 0.0001 (`e7_verdicts.csv`) | falsified (3 of 5 bounds fail) | not applicable: counters cover whole runs |
 
-5 hypotheses are confirmed, 2 falsified (H2 fully; H6 on one bound), 2
-inconclusive (H7, H8) and 1 not measured (H10). Two verdicts are
+5 hypotheses are confirmed, 3 falsified (H2 fully; H6 on one bound; H10
+on three bounds, see 4.9) and 2 inconclusive (H7, H8). Two verdicts are
 load-sensitive. H6's S = 1024 bound holds on unflagged repetitions (it is
 a mixture effect, see 4.7). H7's 1-thread point keeps only 2 unflagged
 repetitions of 7. With 1 thread there are 7 other CPUs to watch, so a
@@ -152,12 +153,15 @@ which another core usually wrote last, and that at 10^4 this transfer
 would dominate a 40 ns operation. This was falsified for lookups. S(4)
 is 3.41 at 10^4 and 3.37 at 10^6. Each thread's time per lookup at 4
 threads (4 x 12.0 = 48.0 ns) is only 7 ns above the 1-thread time (41.0
-ns). Part of that 7 ns may be the lower all-core turbo clock (R6, not
-measured). The naive model, about one cross-core transfer per lookup
-with 3 of 4 lock lines last written elsewhere, predicts far more. So
-either lock-line transfers are much cheaper than assumed or they are
-rarer. Without counters (E7, H10) this report cannot say which. That is
-the first thing the VTune run would settle.
+ns). The naive model, about one cross-core transfer per lookup with 3 of
+4 lock lines last written elsewhere, predicts far more. The counters
+(4.9) settle what the extra time is *not*: a lookup at 4 threads costs
+142.6 core cycles against 146.4 at 1 thread, and only 0.0009 of its
+loads per operation are served by another core's cache (H10 predicted at
+least 0.3). In the E7 run the per-thread time rose 6.0%, and all of it is
+explained by a 4.5% lower clock and 4.2% more time not executing, with
+2.6% fewer cycles per lookup (4.9). The lock lines cost nothing
+measurable; why they show no forwarded loads is discussed in 4.9.
 
 Workloads that **write** the table scale much worse when it is cached.
 Update-heavy has S(4) = 1.80 at 10^4, 2.13 at 10^5 and 3.22 at 10^6, while
@@ -176,8 +180,12 @@ writes hit a line another core holds modified. At 10^6 there are 125,000
 bucket lines, collisions are rare, and DRAM dominates. This is false
 sharing *inside* a correctly striped table, which padding the stripes
 cannot fix. It fits the pattern by size and by workload, and E4b and E5
-show that this machine punishes shared written lines. It remains an
-inference until E7 counts the snoops.
+show that this machine punishes shared written lines. E7 measures it
+(4.9): at 10^4, an update at 4 threads takes 0.67 loads per operation
+from another core's cache, against 0.0007 at 1 thread, and 305.8 cycles
+against 153.6. Lookups take the same exclusive stripe lock and show only
+0.0009, so these transfers come from the bucket heads and nodes, not the
+lock lines.
 
 Insert-only is the weakest case: S(4) = 0.91 at 10^4 and 0.92 at 10^5,
 and 2.18 at 10^6 (H2's insert bound fails). Its thread imbalance (slowest
@@ -263,8 +271,9 @@ the counters 8, 64 or 128 bytes apart.
   so this is outside every verdict. A likely cause is memory-ordering
   machine clears. The siblings' loads and stores to the same line are
   checked for ordering at line granularity, so a sibling's store
-  squashes the other thread's speculative loads. MACHINE_CLEARS.MEMORY_ORDERING
-  in E7 would test it.
+  squashes the other thread's speculative loads. E7 confirms it (4.9):
+  0.129 memory-ordering machine clears per increment on one line,
+  against 0 at 64 bytes apart, and 14.2 against 7.1 cycles per increment.
 
 ### 4.5 False sharing in the table's own metadata (E4b; H6)
 
@@ -377,6 +386,108 @@ microseconds. Throughput hides this: coarse at 4 threads loses "only"
 confirmed). Every latency number is net of the 15-17 ns timer cost, and
 none is close to it except the 1-thread p50s.
 
+### 4.9 Hardware counters (E7; H10, R6)
+
+Source: `e7_counters.csv` and `e7_verdicts.csv`, from
+`data/raw/vt_20261211T191122Z/` (VTune 2026.6, elevated, 7 events, 18
+runs, 0 failures). VTune counts the whole process, including start-up,
+calibration and the table fill. So each configuration ran twice, with 2
+and with 6 repetitions, and every per-operation value below is the
+difference of the two runs divided by the difference of their timed
+operations. This removes the fixed part. VTune's counts are multiples of
+each event's sample-after value (10,007 for the load events), so a small
+count is a small number of samples; `e7_counters.csv` lists the samples
+and a Poisson standard error for each.
+
+All runs are at n = 10^4 (the cached table) or are the E4a counters.
+"Per op" is per table operation or per counter increment.
+
+| Configuration | Loads from another core (XSNP_FWD) per op | L3 misses per op | Memory-ordering clears per op | Core cycles per op | IPC | Core clock / TSC |
+| --- | --- | --- | --- | --- | --- | --- |
+| striped lookup, 1 thread | 0 | 0.0014 | 0.0007 | 146.4 | 1.12 | 1.708 |
+| striped lookup, 4 threads | 0.0009 | -0.0004 | 0.0006 | 142.6 | 1.14 | 1.635 |
+| coarse lookup, 4 threads | 0.388 | 0.0040 | 0.033 | 836.0 | 0.40 | 1.656 |
+| striped update, 1 thread | 0.0007 | 0 | 0.0021 | 153.6 | 1.12 | 1.812 |
+| striped update, 4 threads | 0.672 | 0.0002 | 0.068 | 305.8 | 0.60 | 1.637 |
+| atomic counters, same line, 2 cores | 0.436 | 0.0005 | 0 | 96.6 | 0.08 | 1.758 |
+| atomic counters, 64 B apart, 2 cores | 0.0001 | 0.0001 | 0.0000 | 17.4 | 0.12 | 1.801 |
+| plain counters, same line, SMT siblings | 0 | 0 | 0.129 | 14.2 | 0.32 | 1.867 |
+| plain counters, 64 B apart, SMT siblings | 0 | 0 | 0 | 7.1 | 0.54 | 1.775 |
+
+A difference of two sampled counts can come out slightly negative when
+the true value is near zero (two cells above); those are noise.
+
+**H10 is falsified.** Two of its five bounds hold (1 thread under 0.05;
+64 bytes apart under 0.05) and three fail:
+
+- Striped lookup at 4 threads: 0.0009 per operation, against a predicted
+  0.3 or more. This value rests on few samples (15 and 20; standard
+  error about 118%), but even the whole-run upper bound, which charges
+  every count in the run to the timed operations, is 0.0027.
+- Coarse lookup at 4 threads: 0.388 (standard error 7%), against 0.5 or
+  more.
+- Atomic counters on one line: 0.436 per increment (standard error 4%),
+  against 0.5 or more. The direction holds, 4,000 times the 64-byte value:
+  the line changes owner about once every 2.3 increments, not on every
+  increment, so each core gets short runs of increments while it holds it.
+  That is 96.6 cycles per increment against 17.4.
+
+What the counters establish:
+
+- **The cached table never leaves the caches.** L3 misses are at most
+  0.004 per operation in every run, so at 10^4 the LLC plays no part, and
+  every cost above is on-chip.
+- **The coarse lock spins.** At 4 threads a lookup costs 836 cycles, 5.7
+  times the striped 1-thread cost, at a third of the IPC. It retires 338
+  instructions per lookup against 165 (`inst_per_op`): about half of the
+  work is spinning in the lock. The lock line arrives from another core in
+  0.39 of the operations.
+- **Update traffic is data lines, not lock lines.** Striped lookups and
+  striped updates take the same exclusive stripe lock (`src/ht.c`:
+  `find` uses the exclusive lock unless the table is `coarse_rw`).
+  Lookups show 0.0009 forwarded loads per operation, updates 0.672. The
+  difference is the bucket heads and nodes that updates write, which
+  confirms the false-sharing explanation in 4.2. Update cycles double
+  (153.6 to 305.8) and IPC halves.
+- **Machine clears explain the SMT plain-counter case** (4.4): 0.129
+  clears per increment on one line and 0 when 64 bytes apart, with 7.1
+  more cycles per increment. If all of the extra cycles came from the
+  clears, each would cost about 55 cycles, which is the scale of a
+  pipeline flush. That last figure is arithmetic on the table, not a
+  measurement of one clear.
+- **The clock drops with busy cores (R6).** The core clock over the
+  reference (TSC) clock is 1.635-1.656 in all three 4-thread runs, and
+  1.708 and 1.812 in the two 1-thread runs. Speedups at 4 threads
+  therefore include a 4-10% lower clock. The 1-thread ratio itself varies
+  by 6% between runs, so this is a range, not a constant.
+- **Striped lookups at 4 threads lose time to not executing.** One thread
+  that never halts counts 2.00 reference cycles per wall nanosecond
+  (`ref_cycles_per_wall_ns`, 1-thread lookup). At 4 threads it is 1.92, so
+  each thread spent about 4% of the run halted: blocked on an SRWLOCK it
+  could not get at once, or not scheduled. Together with the lower clock
+  this accounts for the 6.0% higher per-thread time (42.8 to 45.4 ns),
+  with 2.6% fewer cycles per lookup.
+
+**Not established: why the lock lines show no forwarded loads.** With
+1024 lock lines spread over 4 cores, about 3 of 4 lookups should find
+their lock line last written by another core. The atomic counters show
+that a locked instruction's load *is* counted as forwarded when another
+core took the line between two increments. Two readings remain. Either
+the lock lines move but the ownership request is issued early (the
+next key's stripe is known long before its locked instruction runs),
+so the locked load finds the line already local and the transfer is
+hidden; or Windows' SRWLOCK path touches the line in a way this event
+does not attribute. The cycle counts rule out a measurable cost either
+way: 142.6 cycles per lookup at 4 threads against 146.4 at 1. Telling the
+two apart would need an event for ownership requests (offcore RFO
+responses), which this run did not collect.
+
+Caveats: the VTune runs are separate from the E2 sweep, so their times
+differ (the per-thread lookup time at 4 threads here is 45.4 ns, against
+48.0 in E2). The counts are per process, so the R4 background-load
+filter cannot be applied per repetition. One VTune run per configuration
+and repetition count.
+
 ## 5. Correctness checks (PDF: correctness and stress testing; common requirement 4)
 
 - `tests/test_a4.c` (59 checks), for every strategy at 2, 4 and 8
@@ -482,13 +593,12 @@ Taken from what actually happened (A2 concern 7). The details are in
 
 ## 8. Limitations
 
-- **No hardware counters.** The VTune run (E7) needs elevation and was
-  not run. Without it, LLC misses, cycles, snoop hits and the clock
-  ratio are not measured (H10 "not measured"). The PDF lists counters
-  "when available". The coherence explanations in 4.2 and 4.4 are
-  inferences from designed comparisons, not measurements.
-- **Clock not fixed or measured.** Speedups include the turbo drop as more
-  cores become busy (R6).
+- **Counters cover 9 configurations, not the sweep.** E7 ran separately
+  from E2-E6, with whole-process counts and one run per repetition count
+  (4.9). Ownership requests (RFOs) were not collected, so why lock lines
+  show no forwarded loads is open.
+- **Clock not fixed.** Speedups include the turbo drop as more cores
+  become busy (R6). E7 measures it as 4-10% at 4 cores.
 - **Two-cluster repetitions** in 12 points, cause unknown (4.7).
 - **Background-load checks are incomplete:** untestable at 8 threads
   and for latency windows shorter than a 15.6 ms tick (456 rows). The

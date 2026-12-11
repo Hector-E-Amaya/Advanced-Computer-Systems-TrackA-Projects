@@ -171,8 +171,45 @@ Figure `plots/interaction.png`. Source: `data/processed/interaction.csv`.
 - **N = 6144 (H13, falsified): an unexplained cross-core effect.**
   - The sibling doubles translation cost (+46 ns), as predicted against. A co-runner on another core does almost the same (+42 ns), even though it shares no TLB and no L2 with the victim.
   - So at this size the extra cost is not STLB sharing. It is something both placements share: the L3 and memory path that the page walks use, or the hypervisor's second-level tables, which are the same for both threads of one process.
-  - The data cannot separate these. A per-placement VTune run (walk counts and walk cycles) would.
+  - A later VTune run traced the victim thread in each placement (below). It narrows the cause but does not settle it.
   - Together with 4.3, this shows that past the STLB, page-walk cost on this machine is sensitive to everything around it.
+
+**H13 counters (follow-up run).** Source: `data/processed/h13_threads.csv`,
+from `data/raw/vt_20261211T191823Z/` (VTune, per thread). The victim is
+the thread that retired the most instructions (the main thread, which
+runs the victim chase); per-load values use its own counts.
+
+| Victim, N = 6144, 4 KiB | Walks per load | Cycles with a walk active, per walk | L3 misses per load | Cycles per load | Clock / TSC | Median ns per access (this run) |
+| --- | --- | --- | --- | --- | --- | --- |
+| alone | 0.613 | 42.9 | 0.178 | 107.4 | 1.828 | 44.96 |
+| other-core co-runner | 0.538 | 43.6 | 0.273 | 120.1 | 1.617 | 74.30 |
+| sibling co-runner | 0.789 | 45.2 | 0.005 | 54.6 | 1.663 | 20.34 |
+
+- **This run did not reproduce the main run's sibling result.** In the
+  main run the sibling made the victim 2.0x slower (90.5 against 44.5 ns,
+  `points.csv`); here its accesses took 20.2-39.6 ns, faster than alone.
+  The alone (45.0 against 44.5 ns) and other-core (74.3 against 86.6 ns)
+  points are near the main run. The sibling run had the least free memory
+  (386 MiB, against 1,051 alone) and 3 of 3 timed repetitions
+  busy-flagged. So these counters describe this run, and H13's verdict,
+  which rests on the main run, stands.
+- **A walk takes the same time in every placement** (42.9-45.2 cycles).
+  Longer walks, which second-level (hypervisor) tables or a contended
+  walk path would cause, are not what slows the victim here.
+- **Within this run, time per access follows L3 misses, not walks.**
+  Other-core: fewer walks per load than alone (0.538 against 0.613) but
+  53% more L3 misses per load (0.273 against 0.178), and slower. Sibling:
+  more walks (0.789) but almost no L3 misses (0.005), and faster. The
+  victim's 6144 lines (384 KiB) should fit its 1.25 MiB L2, yet alone it
+  misses L3 on 18% of its loads. Why the same working set misses L3 at
+  such different rates in three runs of one process was not measured. Its
+  physical page placement differs per run, and cache-set conflicts from
+  it are a candidate that this study did not control.
+- The clock with a busy co-runner is 1.617-1.663 against 1.828 alone,
+  which accounts for part of the other-core slowdown, as rule 10 says.
+- What remains open: why the main run's other-core point is 2x alone.
+  The counters point to the data's L3 misses rather than translation, but
+  that is from a different run, so it is a lead, not a result.
 
 ### 4.8 Interference from the rest of Windows (rule 9)
 
@@ -213,9 +250,9 @@ The plausible but flawed design is B1-11 in `reports/AI-USE.md`.
 ## 7. Limitations
 
 - One machine and one boot. Each verdict comes from one run of interleaved points, as rule 2 requires. Section 4.3 shows that page-walk-bound points can move between runs.
-- VTune counts are sampled. Small counts (one sampling interval) are coarse. Counters were collected for the H10 and rule 10 runs only, not for every point.
+- VTune counts are sampled. Small counts (one sampling interval) are coarse. Counters were collected for the H10, rule 10 and H13 runs only, not for every point.
 - The STLB sizes come from Sunny Cove documentation, because CPUID leaf 0x18 is empty under the hypervisor. The knees agree with them.
-- The cause of the H2 latency change with a busy sibling, and of the cross-core walk cost at N = 6144, was not isolated.
+- The cause of the H2 latency change with a busy sibling, and of the cross-core walk cost at N = 6144, was not isolated. The H13 counter run (4.7) rules out longer walks and points to L3 misses, but it did not reproduce the main run's sibling slowdown.
 
 ## 8. Reproduce
 

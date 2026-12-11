@@ -7,7 +7,7 @@ Cover page and rubric map. Start with the report.
 | Report: two mechanisms (SMT interference, large pages) and their interaction, results tied to OS/CPU principles | [reports/A1_REPORT.md](reports/A1_REPORT.md) |
 | Question, hypothesis, design, controls, metrics, expected failure mode per mechanism (stated before measuring) | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) |
 | Environment (hardware, OS, compiler, flags, SMT, pinning, power plan) | [env.txt](env.txt), report section 2, each run's `meta.txt` |
-| Counters (VTune) | [data/processed/vtune.csv](data/processed/vtune.csv), report 4.1, 4.2 |
+| Counters (VTune) | [data/processed/vtune.csv](data/processed/vtune.csv), report 4.1, 4.2; per-thread H13 counters [data/processed/h13_threads.csv](data/processed/h13_threads.csv), report 4.7 |
 | Correctness checks, randomized tests, invariants, mutants | [tests/](tests/), report section 5 |
 | Negative / failure cases | report 4.3 (STLB knee not reproducible), 4.6 (large pages barely help in DRAM), 4.7 (H12 metric, H13) |
 | AI-use note and AI-resilience checkpoint (corrected benchmark pitfall) | [reports/AI-USE.md](reports/AI-USE.md) (B1-11), report section 6 |
@@ -70,6 +70,11 @@ H1 rerun after the `fma_tp` fix (AI-USE B1-11), a few minutes, same
 elevated Git Bash:
 
     bash A1-os-cpu-features/tests/run_tests.sh --quick && bash A1-os-cpu-features/scripts/run_batch2.sh --plans m1_h1_rerun && bash A1-os-cpu-features/scripts/run_vtune.sh --only R10_fma_tp
+
+H13 counters (per thread), elevated, from the repository root; this
+also runs A4's E7 counters:
+
+    bash tools/run_vtune_all.sh
 
 ## Process the data and draw the plots (Batch 3)
 

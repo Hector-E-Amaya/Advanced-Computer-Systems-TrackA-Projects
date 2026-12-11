@@ -1,0 +1,7 @@
+test,description,config,bound,per_op,whole_run_per_op,rel_se,holds,holds_whole_run
+H10a,striped lookup n=1e4 4T: xsnp_fwd per op >= 0.3,H10_striped_lookup_4T,>= 0.3,0.000924864,0.0026985,1.1832,no,no
+H10b,striped lookup n=1e4 1T: xsnp_fwd per op < 0.05,H10_striped_lookup_1T,< 0.05,0,0,inf,yes,yes
+H10c,coarse lookup n=1e4 4T: xsnp_fwd per op >= 0.5,H10_coarse_lookup_4T,>= 0.5,0.388165,0.390209,0.0713,no,no
+H10d,atomic counter same line 2 cores: xsnp_fwd per increment >= 0.5,H10_atomic_8B_2c,>= 0.5,0.436253,0.459541,0.0353,no,no
+H10e,atomic counter 64 B apart 2 cores: xsnp_fwd per increment < 0.05,H10_atomic_64B_2c,< 0.05,0.000105937,6.93331e-05,0.7071,yes,yes
+H10,all five bounds hold,-,-,-,-,-,falsified,-

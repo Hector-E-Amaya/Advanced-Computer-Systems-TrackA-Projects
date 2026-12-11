@@ -22,7 +22,8 @@ repetitions were all busy-flagged). OUT_DIR gets:
                   with each mode's median ns/op and thread imbalance
   bimodal_reps.csv every repetition of those points, in sweep order
   checks.csv      rows, points, migrations, flags, spread, correctness
-  verdicts.csv    H1-H10, with the verdict from unflagged repetitions only
+  verdicts.csv    H1-H9, with the verdict from unflagged repetitions only;
+                  H10 points to e7_verdicts.csv (scripts/process_vtune.py)
 
 Verdicts: "confirmed" when every prediction bound holds, "falsified" when
 any falsifier bound is crossed, "inconclusive" when neither (a value lies
@@ -527,8 +528,10 @@ def verdicts(pts, uf):
     out.append(("H9", "mixed p99: coarse 1e4 4T/1T >= 5; striped 1e6 4T/1T <= 3; coarse 8T >= 4T",
                 f"coarse 1e4 4T/1T {r(a)}; striped 1e6 4T/1T {r(b)}; coarse 1e4 8T/4T {r(c8)}",
                 outcome([ge(a, 5), le(b, 3), ge(c8, 1.0)], [lt(a, 3), gt(b, 5), lt(c8, 1.0)])))
-    out.append(("H10", "XSNP_FWD per op (E7, VTune)", "not measured (E7 needs an elevated VTune run)",
-                "not measured"))
+    # H10 uses the VTune runs (E7), not this sweep: scripts/process_vtune.py
+    # writes its measured values and verdict to e7_verdicts.csv
+    out.append(("H10", "XSNP_FWD per op (E7, VTune)", "from the E7 VTune runs: see e7_verdicts.csv",
+                "see e7_verdicts.csv"))
     return out
 
 

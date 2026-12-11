@@ -56,7 +56,8 @@ if len(sys.argv) == 3:
         subprocess.run([sys.executable, script, raw, o], check=True)
     names = sorted(os.listdir(a))
     check(filecmp.cmpfiles(a, b, names, shallow=False)[0] == names, f"processing twice is byte-identical ({len(names)} files)")
-    cm = sorted(f for f in os.listdir(committed) if not f.startswith("."))
+    # e7_*.csv come from scripts/process_vtune.py (tests/test_process_vtune.py)
+    cm = sorted(f for f in os.listdir(committed) if not f.startswith(".") and not f.startswith("e7_"))
     check(cm == names and filecmp.cmpfiles(a, committed, names, shallow=False)[0] == names,
           f"reprocessing the raw data reproduces the committed {committed}")
     import csv

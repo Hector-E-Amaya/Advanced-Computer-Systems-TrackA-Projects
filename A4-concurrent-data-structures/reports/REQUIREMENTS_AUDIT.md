@@ -36,14 +36,14 @@ judgement: **answered**, **partial** (with the gap stated) or
 | "Lookup-only, insert-only, erase-heavy or update-heavy, and mixed 70/30 read/write workloads." | All four (E2): lookup, insert, update (50/50 insert/erase), mixed 70/15/15 | answered |
 | "Dataset sizes from about 10^4 to 10^6 keys." | 10^4, 10^5, 10^6 for E2 (E3 lookup too); E3 mixed and E6 use 10^4 and 10^6; E4b and E5 use 10^5 | answered |
 | "Thread scaling: 1, 2, 4, 8, 16, or up to available cores." | 1, 2, 4, 8 (8 = every logical CPU; 16 is not possible on this machine) | answered |
-| "Metrics: throughput, speedup, p95/p99 latency where feasible, LLC misses, cycles, cache/coherence-related counters when available." | Throughput and speedup (`e2_scaling.csv`), p50/p95/p99 (`e6_latency.csv`). LLC misses, cycles and coherence counters: **not measured**. VTune is installed but needs an elevated run (E7, H10), which has not been done. | partial. The counters are "when available": the tool exists and could be run with one admin step. Until then, H10 is "not measured", and the coherence explanations are marked as inferences (report 4.2, 4.4, 8). |
+| "Metrics: throughput, speedup, p95/p99 latency where feasible, LLC misses, cycles, cache/coherence-related counters when available." | Throughput and speedup (`e2_scaling.csv`), p50/p95/p99 (`e6_latency.csv`). LLC misses (MEM_LOAD_RETIRED.L3_MISS), cycles, instructions, the clock ratio, loads forwarded from another core (XSNP_FWD and XSNP_NO_FWD) and memory-ordering machine clears, per operation, for 9 configurations (E7; `e7_counters.csv`; report 4.9). | answered. The counters cover chosen configurations, not the whole sweep (report 8). |
 
 ## Required analysis
 
 | PDF text | Evidence | Judgement |
 | --- | --- | --- |
 | "Explain why the fine-grained/atomic design helps or hurts relative to coarse locking." | Report 4.1 (why coarse fails: lock handoff per operation), 4.2 (why striping helps; where it stops: writes to shared bucket and node lines; insert-only), 4.3 (where the reader-writer lock hurts) | answered |
-| "Identify contention points and coherence hot spots." | The global lock word (4.1), the reader-writer lock word (4.3), packed stripes (4.5), the shared element count (4.6), bucket heads and nodes under striping (4.2), same-line counters (4.4) | answered. Without counters, the bucket- and node-line hot spot is inferred, not measured. |
+| "Identify contention points and coherence hot spots." | The global lock word (4.1), the reader-writer lock word (4.3), packed stripes (4.5), the shared element count (4.6), bucket heads and nodes under striping (4.2), same-line counters (4.4); measured with counters in 4.9 (0.67 forwarded loads per update at 4 threads; 0.44 per same-line atomic increment) | answered |
 | "Use Amdahl's Law and cache-coherence reasoning to interpret scalability limits." | Karp-Flatt e(2), e(4) for every point (`e2_scaling.csv`); report 4.1 (e > 1: a growing handoff cost Amdahl has no term for), 4.2 (e > 0 with no serial section); H8 | answered |
 | "Discuss one concurrency bug, race, deadlock risk, or false-sharing issue that AI-generated code could easily miss." | Report section 6: the volatile-counter false-sharing benchmark that shows nothing (B4-1, measured on the laptop), two race-free bugs invisible to race detectors (mutants), and the benchmark's own false sharing (B4-2) | answered |
 
@@ -65,9 +65,10 @@ judgement: **answered**, **partial** (with the gap stated) or
 | Correctness and implementation (25): "Operations correct under concurrency; invariants documented." | answered |
 | Synchronization comparison (25): "Coarse baseline plus second strategy with clear design reasoning." | answered |
 | Stress/race/false-sharing tests (20): "Randomized stress, race detection where available, and false-sharing experiment." | answered |
-| Experimental rigor (20): "Controlled thread scaling, counters, repetitions, and reproducible scripts." | partial: hardware counters not measured (the elevated VTune run is pending). Thread scaling, repetitions and scripts are answered. |
-| Analysis and insight (25): "Contention, coherence, and Amdahl explanations." | answered. The coherence part rests on designed comparisons; counters would confirm it. |
+| Experimental rigor (20): "Controlled thread scaling, counters, repetitions, and reproducible scripts." | answered: thread scaling, repetitions, scripts, and hardware counters (E7, report 4.9). |
+| Analysis and insight (25): "Contention, coherence, and Amdahl explanations." | answered. The coherence explanations are measured with counters (4.9); one, why lock lines show no forwarded loads, is stated as open. |
 | Report and AI-use quality (15): "Clear plots, concise writing, organized repo, and honest AI-use note." | answered |
 
-The one gap is hardware counters. Closing it takes one elevated VTune
-run on the laptop.
+No item is partial or missing. The hardware counters (E7) were added
+after the elevated VTune run on 2026-12-11; H10 is falsified on three
+bounds (report 4.9).
