@@ -13,6 +13,10 @@ nearest sizes at equal cuckoo load (A3 HYPOTHESES, R6).
   python3 make_plans.py rerun RUN.csv RUN.plan OUT.plan
       rule R9 (A2 gate finding G2-1): the plan lines, unchanged and in plan
       order, of every point whose rows in RUN.csv are ALL busy-flagged.
+  python3 make_plans.py build RUN.plan OUT.plan
+      gate finding B3-6: the E6 build lines of RUN.plan, unchanged and in
+      order, to be measured again with the parameter search out of the
+      timed region (scripts/rerun_build.sh).
 """
 import csv
 import sys
@@ -74,6 +78,10 @@ def write(path, lines):
 if __name__ == "__main__":
     if len(sys.argv) == 2:
         write(sys.argv[1], plan())
+    elif len(sys.argv) == 4 and sys.argv[1] == "build":
+        with open(sys.argv[2]) as f:
+            ls = [ln.strip() for ln in f if ln.split()[:2] == ["E6", "build"]]
+        write(sys.argv[3], ["# B3-6 build rerun: the E6 lines of " + sys.argv[2].replace("\\", "/").split("/")[-1]] + ls)
     elif len(sys.argv) == 5 and sys.argv[1] == "rerun":
         write(sys.argv[4], rerun_plan(sys.argv[2], sys.argv[3]))
     else:

@@ -1,0 +1,43 @@
+tsc 1996801050 Hz
+group 1/27: bloom 0.001 n=7969177, 11 point(s)
+group 2/27: cuckoo 16 n=4194304, 1 point(s)
+group 3/27: cuckoo 16 n=3984588, 1 point(s)
+group 4/27: xor 16 n=7969177, 11 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 5/27: xor 8 n=3984588, 1 point(s)
+group 6/27: xor 8 n=996147, 8 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 7/27: xor 16 n=3984588, 1 point(s)
+group 8/27: cuckoo 8 n=7969177, 11 point(s)
+  5 point(s) spread > 10%: one more set of 7 repetitions
+group 9/27: cuckoo 12 n=7969177, 11 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 10/27: xor 8 n=7969177, 11 point(s)
+  6 point(s) spread > 10%: one more set of 7 repetitions
+group 11/27: cuckoo 8 n=996147, 8 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 12/27: bloom 0.05 n=996147, 8 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 13/27: cuckoo 12 n=3984588, 1 point(s)
+group 14/27: bloom 0.001 n=996147, 8 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 15/27: bloom 0.05 n=7969177, 11 point(s)
+  4 point(s) spread > 10%: one more set of 7 repetitions
+group 16/27: cuckoo 12 n=4194304, 1 point(s)
+group 17/27: cuckoo 12 n=996147, 8 point(s)
+group 18/27: cuckoo 16 n=996147, 8 point(s)
+  5 point(s) spread > 10%: one more set of 7 repetitions
+group 19/27: xor 16 n=996147, 8 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 20/27: cuckoo 16 n=7969177, 11 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 21/27: cuckoo 8 n=3984588, 1 point(s)
+group 22/27: bloom 0.01 n=7969177, 11 point(s)
+  7 point(s) spread > 10%: one more set of 7 repetitions
+group 23/27: cuckoo 8 n=4194304, 1 point(s)
+group 24/27: bloom 0.01 n=996147, 8 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 25/27: bloom 0.01 n=3984588, 1 point(s)
+group 26/27: bloom 0.001 n=3984588, 1 point(s)
+group 27/27: bloom 0.05 n=3984588, 1 point(s)
+a3bench: done

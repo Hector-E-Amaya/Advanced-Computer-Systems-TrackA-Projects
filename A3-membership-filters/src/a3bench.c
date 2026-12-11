@@ -95,15 +95,31 @@ static void die(int code, const char *m)
 
 /* ---------------- filters ---------------- */
 
-static int filter_build(filter *f, fkind kind, double param, const uint64_t *keys, size_t n,
+/* Bloom's bits per key and k come from a search over the FPR model that
+ * takes about 0.2 s; it depends only on the target FPR, so it is done
+ * once, outside any timed region (AI bug B3-6: it used to sit inside the
+ * timed build). */
+typedef struct {
+    double bpk;
+    int k;
+} bparams;
+
+static bparams bloom_params_of(fkind kind, double param)
+{
+    bparams bp = {0.0, 0};
+    if (kind == F_BLOOM)
+        bloom_params(param, &bp.bpk, &bp.k);
+    return bp;
+}
+
+static int filter_build(filter *f, fkind kind, double param, bparams bp, const uint64_t *keys, size_t n,
                         uint64_t seed)
 {
     memset(f, 0, sizeof *f);
     f->kind = kind;
     if (kind == F_BLOOM) {
-        double bpk;
-        int k;
-        bloom_params(param, &bpk, &k);
+        double bpk = bp.bpk;
+        int k = bp.k;
         if (bloom_init(&f->b, n, bpk, k, seed))
             return 1;
         for (size_t i = 0; i < n; i++)
@@ -531,10 +547,16 @@ static int run_rep(const ctx *cx, point *p, group *g, int rep, int pos)
     } else if (p->op == OP_BUILD) {
         if (plat_pin_current_thread(cx->order[0]))
             return 4;
-        busy_begin(cx, &m);
         filter f;
+#ifndef MUTANT_BUILD_PARAMS_TIMED
+        bparams bp = bloom_params_of(p->f, p->param);
+#endif
+        busy_begin(cx, &m);
         uint64_t t0 = plat_ticks();
-        int rc = filter_build(&f, p->f, p->param, g->keys, g->n, cx->seed ^ (uint64_t)rep);
+#ifdef MUTANT_BUILD_PARAMS_TIMED
+        bparams bp = bloom_params_of(p->f, p->param);
+#endif
+        int rc = filter_build(&f, p->f, p->param, bp, g->keys, g->n, cx->seed ^ (uint64_t)rep);
         v.ns = (double)(plat_ticks() - t0) * 1e9 / (double)plat_tick_hz();
         busy_end(cx, &m, 1);
         m.migrated = plat_current_cpu() != cx->order[0];
@@ -695,7 +717,7 @@ static int run_plan(ctx *cx, plan *pl)
         uint64_t kseed = hash64(cx->seed, (uint64_t)G.n);
         for (size_t i = 0; i < G.n; i++)
             G.keys[i] = key_at(kseed, i, 0);
-        if (plat_pin_current_thread(cx->order[0]) || filter_build(&G.f, L->f, L->param, G.keys, G.n, cx->seed)) {
+        if (plat_pin_current_thread(cx->order[0]) || filter_build(&G.f, L->f, L->param, bloom_params_of(L->f, L->param), G.keys, G.n, cx->seed)) {
             fprintf(stderr, "a3bench: cannot build %s %s n=%zu\n", FN[L->f], L->param_s, G.n);
             rc = 4;
         }

@@ -97,6 +97,25 @@ rc=$?
 expect "a filter with false negatives (MUTANT_CUCKOO_ALT) stops a3bench before timing: exit $rc, no row" $?
 "$PY" "$A3/scripts/make_plans.py" "$T/full.plan" && "$A" estimate --plan "$T/full.plan" | grep -q '^total 163 points'
 expect "make_plans.py writes the 163-point plan and a3bench accepts every line" $?
+# B3-6: the Bloom parameter search (~0.2 s) is outside the timed build:
+# ns per key at 20,000 keys is within 3x of that at 400,000 keys; the
+# mutant that times the search must fail the same check
+bcheck() { # bcheck A3BENCH -> 0 if per-key build cost is size-independent
+  "$1" point "x build bloom 0.001 20000 0 1" --out "$T/b1.csv" --reps 3 --min-ms 5 2>/dev/null &&
+    "$1" point "x build bloom 0.001 400000 0 1" --out "$T/b2.csv" --reps 3 --min-ms 5 2>/dev/null &&
+    "$PY" - "$T/b1.csv" "$T/b2.csv" <<'PYEOF'
+import csv, statistics, sys
+a, b = (statistics.median(float(r["ns_per_op"]) for r in csv.DictReader(open(p))) for p in sys.argv[1:3])
+sys.exit(0 if a < 3 * b else 1)
+PYEOF
+}
+rm -f "$T/b1.csv" "$T/b2.csv"
+bcheck "$A"
+expect "Bloom build time excludes the parameter search (per key at 20k within 3x of 400k)" $?
+bash "$A3/scripts/build.sh" "$B/mut_bpt" -DMUTANT_BUILD_PARAMS_TIMED >/dev/null
+rm -f "$T/b1.csv" "$T/b2.csv"
+! bcheck "$B/mut_bpt/a3bench$exe"
+expect "mutant MUTANT_BUILD_PARAMS_TIMED fails that check" $?
 # B3-4: every planned size puts cuckoo at 95% load (one more key would double the table)
 okl=0
 for n in $(awk '$2 == "space" && $3 == "cuckoo" && $4 == "8" { print $5 }' "$T/full.plan"); do

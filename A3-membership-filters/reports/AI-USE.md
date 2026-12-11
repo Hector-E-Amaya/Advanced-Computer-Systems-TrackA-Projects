@@ -65,3 +65,36 @@ None yet.
   printf, which rejects `%zu`, so the laptop build failed under -Werror
   (the container's gcc accepted it). Fixed with `format(gnu_printf, 2, 3)`,
   matching the C11 stdio the build uses.
+
+### Batch 2: measurement run and gate (2026-12-11)
+
+- Run `data/raw/b2_20261211T133430Z` (commit ef11fea, seed 3003): 163
+  points in 3.5 minutes through the remote session on the idle laptop;
+  0 migrated rows, every lookup filter checked with no false negative and
+  no refused insert before timing; no point had all rows busy-flagged, so
+  the R9 rerun was empty. All 24 FPRs within R4; cuckoo load 0.95 at every
+  size (B3-4 fixed).
+- **B3-6 (AI bug, found at the gate).** Bloom build time per key was 2.4x
+  higher at N1 than at N3 (55 vs 23 ns at 5%; 249 vs 81 ns at 0.1%). A
+  fixed cost of about 0.19 s per build explains both sizes: `filter_build`
+  ran the Bloom parameter search (the FPR model summed over block loads)
+  inside the timed region. Lookups and FPRs are unaffected (their filters
+  are built untimed). Fixed: the search runs before the timer. New check
+  in `run_tests.sh` (Bloom build cost per key at 20,000 keys within 3x of
+  400,000 keys) and mutant `MUTANT_BUILD_PARAMS_TIMED`, which fails it.
+  Rule for the rerun, fixed before it runs: every E6 build point is
+  measured again with the same plan lines and seed
+  (`scripts/rerun_build.sh`, `build_fix.csv`); process.py uses the rerun
+  for all of them, whatever it shows. In the container, the fixed build
+  gives Bloom 14-35 ns per key at both sizes.
+- **B3-5 (rule R3 versus the runner).** R3 says a failed insert stops the
+  run. The runner enforces it for the filter whose lookups are measured
+  (built once per group, seed 3003). The timed E6 builds use seed 3003 ^
+  repetition and are discarded after timing; their refused inserts are
+  recorded, not stopped on. One of them refused inserts: cuckoo8 at N3,
+  repetition 5, 32,646 of 7,969,177 keys (0.41%), deterministic for that
+  seed (the container reproduces it). Once a victim is parked in the
+  stash, the filter refuses further inserts, so no stored key is lost.
+  This is reported as a result (cuckoo8 does not reliably reach 95% load:
+  1 of 7 seeds at N3), not hidden, and R3's wording is recorded here as
+  narrower in practice than written.

@@ -6,7 +6,8 @@ output for the same input: fixed row order, fixed number formats, LF).
 RAW_DIR is data/raw/b2_<time>/ from run_batch2.sh: run.csv and, if any
 point was load-hit, rerun.csv (rule R9: a rerun point replaces the
 original whatever it shows; the rerun must cover exactly the points whose
-rows were all busy-flagged). OUT_DIR gets:
+rows were all busy-flagged), and build_fix.csv after rerun_build.sh (gate
+finding B3-6: it replaces every E6 build point). OUT_DIR gets:
 
   points.csv      every timed point: repetitions, median ns per op (R1),
                   spread, Mops/s, flagged repetitions, unflagged median (R7)
@@ -17,7 +18,9 @@ rows were all busy-flagged). OUT_DIR gets:
   e3_latency.csv  p50/p95/p99 net of the timer (R5), timer p99
   e4_insdel.csv   cuckoo insert/delete throughput and evictions per 5% band
   e5_threads.csv  throughput and speedup at 1, 2, 4, 8 threads
-  e6_build.csv    build time per key, XOR retries, cuckoo evictions
+  e6_build.csv    build time per key, XOR retries, cuckoo evictions, and
+                  repetitions whose build refused inserts
+  checks.csv      rows, points, migrations, flagged rows, spread, per stage
   verdicts.csv    H1-H8, with the verdict from unflagged repetitions only
 
 Rule numbers refer to reports/HYPOTHESES.md.
@@ -130,10 +133,10 @@ def wilson(fp, negs, z=1.959964):
 
 def read_rows(raw):
     rows = []
-    for stage in ("run", "rerun"):
+    for stage in ("run", "rerun", "build_fix"):
         p = os.path.join(raw, stage + ".csv")
         if not os.path.exists(p):
-            if stage == "rerun":
+            if stage in ("rerun", "build_fix"):
                 continue
             sys.exit(f"process: missing {p}")
         with open(p, newline="") as f:
@@ -148,6 +151,17 @@ def read_rows(raw):
                 r["stage"] = stage
                 rows.append(r)
     return rows
+
+
+def apply_build_fix(rows):
+    """B3-6: build_fix.csv replaces every E6 build point of run/rerun"""
+    fix = {make_plans.row_key(r) for r in rows if r["stage"] == "build_fix"}
+    if not fix:
+        return rows
+    old = {make_plans.row_key(r) for r in rows if r["stage"] != "build_fix" and r["op"] == "build"}
+    if fix != old or any(r["op"] != "build" for r in rows if r["stage"] == "build_fix"):
+        sys.exit("process: build_fix.csv does not cover exactly the E6 build points")
+    return [r for r in rows if r["stage"] == "build_fix" or r["op"] != "build"]
 
 
 def apply_rerun(rows):
@@ -363,8 +377,24 @@ def main(argv):
         sys.exit(__doc__)
     raw, outd = argv[1], argv[2]
     os.makedirs(outd, exist_ok=True)
-    rows, r9 = apply_rerun(read_rows(raw))
+    allrows = read_rows(raw)
+    rows, r9 = apply_rerun([r for r in allrows if r["stage"] != "build_fix"])
+    rows = apply_build_fix(rows + [r for r in allrows if r["stage"] == "build_fix"])
     pts = collect(rows)
+
+    ck = []
+    for stage in ("run", "rerun", "build_fix"):
+        sr = [r for r in allrows if r["stage"] == stage]
+        if not sr:
+            continue
+        sp = collect(sr)
+        spreads = sorted((max(t for t, _ in p.ns) - min(t for t, _ in p.ns)) / statistics.median(t for t, _ in p.ns)
+                         for p in sp.values() if statistics.median(t for t, _ in p.ns) > 0)
+        ck.append([stage, len(sr), len(sp), sum(r["migrated"] != "0" for r in sr),
+                   sum(r["busy_flag"] == "1" for r in sr), sum(all(f for _, f in p.ns) for p in sp.values()),
+                   statistics.median(spreads), sum(x > 0.10 for x in spreads)])
+    write(os.path.join(outd, "checks.csv"), ("stage", "rows", "timed_points", "migrated_rows", "flagged_rows",
+          "all_flagged_points", "median_spread", "points_spread_over_10pct"), ck)
 
     if r9 is not None:
         write(os.path.join(outd, "r9_rerun.csv"), ("exp", "op", "filter", "param", "n", "neg_share", "threads",
@@ -418,7 +448,9 @@ def main(argv):
                                                                     "timer_p99_ns")])
             k = ("E6", "build", f, p, n, 0.0, 1, 0.0)
             if k in pts:
-                e6.append([f, p, n, m(k), m(k, "retries"), m(k, "kicks")])
+                e6.append([f, p, n, m(k), m(k, "retries"), m(k, "kicks"), len(pts[k].rows),
+                           sum(float(r["failures"]) > 0 for r in pts[k].rows),
+                           max(float(r["failures"]) for r in pts[k].rows)])
         base = m(("E3", "lookup", f, p, N3, 0.5, 1, 0.0))
         for t in (1, 2, 4, 8):
             v = base if t == 1 else m(("E5", "lookup", f, p, N3, 0.5, t, 0.0))
@@ -428,7 +460,8 @@ def main(argv):
           "timer_p50_ns", "timer_p99_ns"), e3l)
     write(os.path.join(outd, "e5_threads.csv"), ("filter", "param", "threads", "median_ns_per_op", "mops",
           "speedup_vs_1t"), e5)
-    write(os.path.join(outd, "e6_build.csv"), ("filter", "param", "n", "ns_per_key", "retries", "kicks"), e6)
+    write(os.path.join(outd, "e6_build.csv"), ("filter", "param", "n", "ns_per_key", "retries", "kicks", "reps",
+          "reps_with_refused_inserts", "max_refused_inserts"), e6)
 
     e4 = []
     for p in ("8", "12", "16"):
