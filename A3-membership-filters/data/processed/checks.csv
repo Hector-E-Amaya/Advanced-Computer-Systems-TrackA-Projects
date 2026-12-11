@@ -1,0 +1,3 @@
+stage,rows,timed_points,migrated_rows,flagged_rows,all_flagged_points,median_spread,points_spread_over_10pct
+run,2075,250,0,246,0,0.09749,122
+build_fix,126,16,0,28,0,0.02124,2

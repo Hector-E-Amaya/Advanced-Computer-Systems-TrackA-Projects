@@ -426,11 +426,12 @@ def main(argv):
         fpr = fp / negs
         s = dict(r4=r4_ok(fp, negs, mf), overhead=bpe / math.log2(1 / fpr) if fp > 0 else None)
         space[(f, p, n)] = s
-        e2.append([f, p, n, fp, negs, fpr, lo, hi, mf, s["r4"], bpe, mb, load if f == "cuckoo" else None,
+        e2.append([f, p, n, fp, negs, fpr, lo, hi, mf, s["r4"], bpe, mb, float(r["bytes"]) / 1048576,
+                   load if f == "cuckoo" else None,
                    s["overhead"], bpe / math.log2(1 / mf), int(float(r["retries"])), int(float(r["failures"]))])
     e2.sort(key=lambda x: (x[0], float(x[1]), x[2]))
     write(os.path.join(outd, "e2_accuracy.csv"), ("filter", "param", "n", "false_pos", "negatives", "fpr",
-          "fpr_lo95", "fpr_hi95", "fpr_model", "within_r4", "bits_per_entry", "bpe_model", "load",
+          "fpr_lo95", "fpr_hi95", "fpr_model", "within_r4", "bits_per_entry", "bpe_model", "table_mib", "load",
           "overhead", "overhead_model_fpr", "retries", "failures"), e2)
 
     def m(k, col="ns_per_op"):

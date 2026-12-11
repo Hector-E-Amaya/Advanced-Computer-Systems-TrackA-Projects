@@ -1,0 +1,20 @@
+tsc 1996800570 Hz
+group 1/16: xor 8 n=7969177, 1 point(s)
+group 2/16: bloom 0.01 n=7969177, 1 point(s)
+group 3/16: bloom 0.001 n=996147, 1 point(s)
+group 4/16: cuckoo 16 n=996147, 1 point(s)
+group 5/16: xor 8 n=996147, 1 point(s)
+group 6/16: cuckoo 8 n=7969177, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 7/16: xor 16 n=7969177, 1 point(s)
+group 8/16: bloom 0.01 n=996147, 1 point(s)
+group 9/16: cuckoo 16 n=7969177, 1 point(s)
+group 10/16: cuckoo 8 n=996147, 1 point(s)
+group 11/16: bloom 0.001 n=7969177, 1 point(s)
+group 12/16: cuckoo 12 n=996147, 1 point(s)
+group 13/16: bloom 0.05 n=7969177, 1 point(s)
+group 14/16: xor 16 n=996147, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 15/16: bloom 0.05 n=996147, 1 point(s)
+group 16/16: cuckoo 12 n=7969177, 1 point(s)
+a3bench: done

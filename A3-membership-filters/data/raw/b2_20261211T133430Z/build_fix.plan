@@ -1,0 +1,17 @@
+# B3-6 build rerun: the E6 lines of run.plan
+E6 build bloom 0.05 996147 0 1
+E6 build bloom 0.05 7969177 0 1
+E6 build bloom 0.01 996147 0 1
+E6 build bloom 0.01 7969177 0 1
+E6 build bloom 0.001 996147 0 1
+E6 build bloom 0.001 7969177 0 1
+E6 build xor 8 996147 0 1
+E6 build xor 8 7969177 0 1
+E6 build xor 16 996147 0 1
+E6 build xor 16 7969177 0 1
+E6 build cuckoo 8 996147 0 1
+E6 build cuckoo 8 7969177 0 1
+E6 build cuckoo 12 996147 0 1
+E6 build cuckoo 12 7969177 0 1
+E6 build cuckoo 16 996147 0 1
+E6 build cuckoo 16 7969177 0 1
