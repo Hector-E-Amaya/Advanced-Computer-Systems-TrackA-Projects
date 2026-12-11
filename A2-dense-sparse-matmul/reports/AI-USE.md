@@ -66,6 +66,7 @@ Each row is detailed in the development log.
 | P-1 | The first roofline drew only the DRAM roof, so low-density SpMM points seemed to beat their roof | L3 and L2 roofs drawn; points above the DRAM roof hollow and labelled |
 | E4 | Not a bug: identical full matrices took 1.39x as long in the power-law group | Reported as a run-condition effect that limits what E4 can claim (REPORT 3.3) |
 | A-1 to A-4 | Closing audit: width 32's ratio written backwards; an SMT gain stated for both SpMM kernels; no frequency row; the mutant check read grep's `$?` | Each corrected; the mutant suite rerun |
+| F-1 | Final review: six bookkeeping `malloc` calls in `a2bench.c` were unchecked, and `process.py` imported a module it never used | `xmalloc` (stops with "out of memory"); import removed. Suite 20/20; reprocessing still byte-identical |
 
 Before the first commit of the report, four more numbers were corrected
 in the number-by-number check (development log, Batch 3).
@@ -232,3 +233,14 @@ again, with a script that looks for each value, to its printed precision,
 in the processed CSVs. Each was found, is plain arithmetic on them (stated
 as such), or is a section number or tool version. No change was needed.
 The requirements audit was reread against the PDF; its judgements stand.
+
+#### Final review, second pass (2026-12-11, scripts and tests)
+
+Every script and test was read against the PDF (the map is in
+REQUIREMENTS_AUDIT, "Scripts and tests"), the C sources were compiled with
+`-fanalyzer`, and the Python and shell scripts were linted (pyflakes,
+shellcheck).
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| F-1 | `a2bench.c` did not check six `malloc` calls that hold the runner's bookkeeping (not the measured matrices, which were checked). No run hit them. `scripts/process.py` imported `defaultdict` without using it. | `xmalloc`, which stops with "out of memory"; the import removed. Suite 20/20 on Linux; `test_process.py` still reproduces `data/processed/` byte for byte. The remaining `-fanalyzer` reports are false positives (an index after a checked bound, a shuffle) or leaks in test programs that exit; shellcheck reports only intended patterns. |

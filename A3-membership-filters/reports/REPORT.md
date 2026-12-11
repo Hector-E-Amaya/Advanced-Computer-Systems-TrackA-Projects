@@ -103,7 +103,7 @@ otherwise. Same laptop as A1 and A2.
 | FPR | 10^7 independent negatives per configuration and size, with the 95% Wilson interval |
 | Correctness | Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
 | Background load | Per repetition, the busiest CPU outside the run; flagged above 10%. Points with every repetition flagged are rerun at the end (R9); verdicts are recomputed from unflagged repetitions (R7) |
-| Runs | `data/raw/b2_20261211T133430Z/`: the main run (163 points, 3.5 minutes, seed 3003, through a remote session on the otherwise idle laptop, on AC power) and `build_fix.*` (the 16 build points remeasured after B3-6). Each has its `meta.txt`. |
+| Runs | `data/raw/b2_20261211T133430Z/`: the main run (163 points, 3.5 minutes, seed 3003, through a remote session on the otherwise idle laptop, on AC power) `build_fix.*` (the 16 build points remeasured after B3-6) and `mid.*` (the N2 extension: 56 lookup, latency and build points at N2, 1.5 minutes, seed 3003, commit 6ac41dd, run after every verdict was fixed and not used for any). Each has its `meta.txt`. |
 
 Run-level checks (`checks.csv`):
 
@@ -111,11 +111,15 @@ Run-level checks (`checks.csv`):
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | run | 2075 | 250 | 0 | 246 | 0 | 9.7% | 122 |
 | build_fix | 126 | 16 | 0 | 28 | 0 | 2.1% | 2 |
+| mid | 665 | 56 | 0 | 195 | 0 | 25.4% | 39 |
 
 No point was load-hit, so the R9 rerun was empty. The spread is high for
 lookups: a repetition of a 10-50 ns operation is sensitive to any
 interruption, which is why the median is the only statistic and the
-spread rule added a second set of repetitions to many points.
+spread rule added a second set of repetitions to many points. The N2
+extension is noisier still (median spread 25.4%, with 781-953 MiB of
+memory available during the run), so its values place the cache
+transitions but carry no verdict.
 
 ## 3. Performance results (rubric: performance results, 40)
 
@@ -206,6 +210,31 @@ second, 1 thread.
   misses from many queries, while each Bloom misprediction discards the
   loads already in flight. The latency results (3.3) show the other side.
 
+**Middle size N2 = 3,984,588 keys (extension, not used for any verdict).**
+Same metric, from the `mid.*` run (section 2); table size at N2 in MiB.
+
+| Filter | N2 table (MiB) | N2: 0% | 50% | 90% |
+| --- | --- | --- | --- | --- |
+| Bloom 5% | 3.02 | 79.0 | 47.2 | 39.7 |
+| Bloom 1% | 4.73 | 59.3 | 38.7 | 36.4 |
+| Bloom 0.1% | 7.39 | 33.2 | 28.1 | 29.7 |
+| xor8 | 4.67 | 121.8 | 120.3 | 125.7 |
+| xor16 | 9.35 | 41.2 | 42.2 | 42.2 |
+| cuckoo8 | 4.0 | 34.0 | 37.5 | 44.5 |
+| cuckoo12 | 6.0 | 28.2 | 32.3 | 37.0 |
+| cuckoo16 | 8.0 | 23.7 | 24.5 | 26.4 |
+
+- **The third size puts each filter's drop where its table passes the
+  8 MiB L3, not at a key count.** At the same 3.98M keys, xor8 (4.67 MiB)
+  keeps 121.8 M/s, 0.72x its N1 rate, and falls to 43.2 only at N3
+  (9.3 MiB); xor16 (9.35 MiB) has already fallen to 41.2, 0.29x its N1
+  rate and close to its N3 value (33.9). Cuckoo16, at exactly 8 MiB, is
+  already much nearer its N3 rate (23.7 against 17.9) than its N1 rate
+  (38.2): the L3 also holds code, the query stream and other data, so a
+  table of the L3's size does not fit.
+- The negative-share patterns of N1 and N3 repeat at N2: XOR within 5%,
+  Bloom slower with more negatives at k = 4 and 6, cuckoo faster.
+
 ### 3.3 Tail latency (E3; H5)
 
 Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
@@ -251,6 +280,13 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
     depend on the answer.
   - Cuckoo8's p99 is not monotonic (300 / 267 / 336 ns), so its tail is
     not interpreted beyond "no trend".
+- **The p50 split at N2 (extension, 50% negatives, `e3_latency.csv`).**
+  Every table under 8 MiB has a p50 of 24.5-38.1 ns (Bloom 5% 28.0,
+  1% 32.1, 0.1% 38.1; xor8 24.5; cuckoo8 32.1, cuckoo12 36.1); the two
+  tables of 8 MiB or more have 94.2 (xor16) and 99.2 ns (cuckoo16). Xor8's
+  p50 goes from 24.5 ns at N2 to 91.1 ns at N3 as its table grows from
+  4.67 to 9.3 MiB. A single query's latency follows the same L3 boundary
+  as the stream throughput.
 
 ### 3.4 Cuckoo inserts and deletes vs. load (E4; H6)
 
@@ -316,11 +352,11 @@ Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
 
 ![e6_build](../plots/e6_build.png)
 
-| Filter | ns per key, N1 | ns per key, N3 |
-| --- | --- | --- |
-| Bloom 5% / 1% / 0.1% | 11.3 / 14.6 / 21.5 | 17.3 / 32.6 / 52.5 |
-| xor8 / xor16 | 119.9 / 119.6 | 221.2 / 225.7 |
-| cuckoo8 / 12 / 16 | 39.8 / 42.8 / 44.4 | 75.4 / 110.2 / 127.6 |
+| Filter | ns per key, N1 | N2 (extension) | N3 |
+| --- | --- | --- | --- |
+| Bloom 5% / 1% / 0.1% | 11.3 / 14.6 / 21.5 | 13.5 / 18.1 / 36.3 | 17.3 / 32.6 / 52.5 |
+| xor8 / xor16 | 119.9 / 119.6 | 214.4 / 222.2 | 221.2 / 225.7 |
+| cuckoo8 / 12 / 16 | 39.8 / 42.8 / 44.4 | 54.0 / 68.3 / 86.9 | 75.4 / 110.2 / 127.6 |
 
 - **XOR costs at least 4.2x the slowest Bloom build** (H8 part 1): it
   hashes every key into three slots, counts, then peels, touching random
@@ -336,6 +372,12 @@ Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
   happen at low load (3.4).
 - Bloom's cost rises with k and with table size: it sets k bits in one
   random line per key.
+- At N2 (extension), XOR's cost per key is already at its N3 level
+  (214.4-222.2 against 221.2-225.7 ns), while Bloom and cuckoo rise across
+  all three sizes. This fits XOR's build touching more memory than its
+  final table (the keys' slot counts and the peeling order as well), so
+  its working set leaves the L3 before N2; that was not measured. Cuckoo8
+  costs 1.49x the slowest Bloom build at N2, also under H8's 2x.
 
 ## 4. Analysis and insight (rubric: analysis and insight, 30)
 
@@ -345,7 +387,7 @@ caches of this machine:
 | Learning goal (PDF) | What explains the measurements | Evidence |
 | --- | --- | --- |
 | Bits per entry vs. FPR | Overhead over log2(1/FPR) is fixed by the layout: XOR's 1.23n slots (1.23x), cuckoo's empty slots at 95% load plus log2(8) = 3 bits for 8 candidate slots (1.66x at 8 bits, 1.29x at 16), Bloom's ln 2 inefficiency plus uneven block loads (1.46x at k = 4 to 1.56x at k = 9) | 3.1 |
-| Lookup throughput and cache behaviour | What matters is the table's size in bytes against L2 (1.25 MiB) and L3 (8 MiB), not the key count: xor8 drops 3.8x from 1.17 MiB to 9.3 MiB; Bloom 5% at 6.0 MiB stays in L3 and drops 1.28-1.41x | 3.2 |
+| Lookup throughput and cache behaviour | What matters is the table's size in bytes against L2 (1.25 MiB) and L3 (8 MiB), not the key count: xor8 drops 3.8x from 1.17 MiB to 9.3 MiB; Bloom 5% at 6.0 MiB stays in L3 and drops 1.28-1.41x. At the middle size (extension) xor8 at 4.67 MiB keeps 0.72x of its N1 rate while xor16 at 9.35 MiB falls to 0.29x, and single-query p50 is 24.5-38.1 ns under 8 MiB and 94.2-99.2 ns at 8 MiB or more | 3.2, 3.3 |
 | Memory accesses per query | XOR reads three lines with no data-dependent branch, so a stream of queries overlaps their misses (best batch throughput); Bloom reads one line but runs a branchy loop, so a single query is cheaper (p50 37 vs 91 ns at 8M keys) | 3.2, 3.3 |
 | Negative-lookup-heavy workloads | Branch predictability, not work saved, decides: Bloom's early exit makes negatives slower at k = 4 and about even at k = 9; cuckoo's negatives always take the predictable second-bucket path and are faster. Not confirmed with counters (section 7) | 3.2, 3.3 |
 | Tail latency | p99 is 4-7x p50; the 400-470 ns tails of the large tables exceed one DRAM access and include page walks, which are two-level under VBS (A1) | 3.3 |
@@ -443,7 +485,10 @@ of their points (xor8, N3, 0% negatives) has only 2 unflagged repetitions.
   H3 and H4 could not be rechecked on unflagged repetitions.
 - No hardware counters: the branch-misprediction explanations in 3.2 and
   3.5 fit every configuration but are not measured.
-- Only two sizes for lookups and builds (N1, N3); N2 is used for E2 only.
+- N2 lookups, latency and builds come from a later extension run
+  (`mid.*`) with a median spread of 25.4%, noisier than the main run.
+  They locate the cache transitions but are not used for any verdict, and
+  thread scaling (E5) was not run at N2.
 - Read-only concurrency only: the filters are not updated while read.
 - The quotient filter was not built (the PDF requires two of three
   advanced filters; XOR and cuckoo cover the static and dynamic ends).

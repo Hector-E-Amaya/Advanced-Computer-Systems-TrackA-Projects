@@ -20,7 +20,7 @@ are in `AI-USE.md`, "Closing audit".
 
 | PDF text | Evidence | Judgement |
 | --- | --- | --- |
-| "Set size: e.g., 1M, 5M, 10M keys, scaled to available memory." | 0.996M, 3.98M, 7.97M (0.95 x 2^20, 2^22, 2^23, so that cuckoo is at 95% load) | partial. All three sizes are used for accuracy, but lookups, latency, threads and builds use N1 and N3 only (stated in report 7). |
+| "Set size: e.g., 1M, 5M, 10M keys, scaled to available memory." | 0.996M, 3.98M, 7.97M (0.95 x 2^20, 2^22, 2^23, so that cuckoo is at 95% load) | answered. All three sizes are used for accuracy, lookups, latency and builds (REPORT 3.1-3.3, 3.6); the N2 lookup, latency and build points come from the extension run `mid.*` and are not used for verdicts. Thread scaling uses N3 only (stated in report 7). |
 | "Target FPR: 5%, 1%, and 0.1% where practical." | Bloom at all three; XOR 8/16 and cuckoo 8/12/16 give their own FPRs | answered |
 | "Negative lookup share: 0%, 50%, 90%." | All three, for throughput and latency | answered |
 | "Load factor for dynamic filters: sweep from moderate to high occupancy." | Cuckoo 0-95% in 5% bands (E4) | answered |
@@ -53,13 +53,13 @@ are in `AI-USE.md`, "Closing audit".
 | Category | Judgement |
 | --- | --- |
 | Implementation (60): "Blocked Bloom plus two advanced filters with correct API and validation." | answered |
-| Experiment design (35): "FPR, load factor, negative-rate, and size sweeps with fair parameters." | answered. The size sweep is partial for throughput (two sizes). |
+| Experiment design (35): "FPR, load factor, negative-rate, and size sweeps with fair parameters." | answered. Three sizes for accuracy, throughput, latency and builds (N2 throughput from the extension run). |
 | Performance results (40): "Throughput, tail latency, insert/delete behavior, and statistics." | answered: medians, spreads, Wilson intervals |
 | Analysis and insight (30): "Connects BPE/FPR/throughput to internals and cache behavior." | answered: report section 4 ties each learning goal to the filter's internals and the caches, with the evidence in 3.1-3.6; no counters (stated) |
 | Reproducibility and AI-use (15): "Scripts, raw data, AI-use note, and pitfall/bug discussion." | answered |
 
-Nothing in A3 is off-target. The remaining partial items (two sizes for
-throughput, no 12-bit XOR, no counters) are stated in the report's
+Nothing in A3 is off-target. The remaining partial items (no 12-bit XOR,
+no counters, thread scaling at N3 only) are stated in the report's
 limitations.
 
 ## Scripts and tests: what each one is for

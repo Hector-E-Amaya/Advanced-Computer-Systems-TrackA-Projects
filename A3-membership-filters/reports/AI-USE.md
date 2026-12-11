@@ -58,6 +58,8 @@ Each row is detailed in the development log.
 | B3-5 | Rule R3 (a failed insert stops the run) applies to the measured filter, not to the discarded timed builds; one cuckoo8 build refused 0.41% | Reported as a result (REPORT 3.4); R3's narrower practice recorded |
 | A-1 to A-6 | Closing audit: cuckoo build ratios for cuckoo8 only, and the Bloom comparison fixed after the data; latency vs. negative share missing; no frequency row; negative cases not collected; a timer note too broad; the mutant check read grep's `$?` | Each corrected (REPORT 2, 3.3, 3.6, 5.2) |
 | F-1 | A 1.57x ratio quoted without its size and negative share | Point named, both ratios given (REPORT 3.3) |
+| F-2 | Final review: the runner's bookkeeping `malloc` calls were unchecked (a3bench.c), and two error paths of the insert/delete runner leaked the key array and the table | `xmalloc` stops with "out of memory"; the error paths free both |
+| F-3 | Final review: N2 had accuracy only; lookups, latency and builds had two sizes | Extension run `mid.*` (56 points at N2), processed with the main data, not used for verdicts (REPORT 3.2, 3.3, 3.6) |
 
 Before the first commit of the report, four more statements were
 corrected in the number-by-number check (development log, Batch 3).
@@ -84,6 +86,9 @@ corrected in the number-by-number check (development log, Batch 3).
   `reports/RESULTS_TABLES.md` and compares the bytes.
 - Every decimal number in the REPORT prose was traced to
   `data/processed/` (final review).
+- The N2 extension: a separate script (csv module and medians only)
+  recomputed all 56 N2 point medians from `mid.csv`; all match
+  `data/processed/` (lookup and build ns per op, latency p50).
 
 ## Development log (chronological)
 
@@ -234,3 +239,18 @@ the processed CSVs). All were found or are plain arithmetic on them.
 | # | Finding | Fix |
 | --- | --- | --- |
 | F-1 | Section 3.3 (then 4.3) said "in a stream, xor8 is 1.57x faster than Bloom 1%" without the size or negative share. The ratio holds at N = 7.97M with 50% negatives (22.49 against 35.38 ns); with no negatives it is 1.17x. | The sentence now names the point and gives both ratios. |
+
+#### Final review, second pass (2026-12-11, scripts and tests)
+
+Every script and test was read against the PDF (the map is in
+REQUIREMENTS_AUDIT, "Scripts and tests"), compiled with `-fanalyzer`, and
+the Python and shell scripts were linted (pyflakes, shellcheck).
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| F-2 | `a3bench.c` did not check four bookkeeping `malloc` calls, and two error returns in the insert/delete runner leaked the key array and the cuckoo table. Neither path ran in any measurement. | `xmalloc` (stops with "out of memory"); the error returns free both. Suite 17/17. |
+| F-3 | The size sweep for lookups, latency and builds had only N1 and N3 (a stated limitation). | `make_plans.py mid` (the same E3/E6 lines as the main plan's N3 points, at N2; two new checks in `test_make_plans.py`, one with a negative control), `run_mid.sh`, `process.py` stage `mid` with `check_mid` (four new checks in `test_process.py`). Run on the laptop at commit 6ac41dd (1.5 minutes, seed 3003); the files were copied with their sha256 checked. Without `mid.csv` the processed output is byte-identical to before. No verdict uses N2. |
+
+The N2 data were measured at commit 6ac41dd, before F-2; F-2 changes only
+allocation failure and error paths, not the timed code.
+

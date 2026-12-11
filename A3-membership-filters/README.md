@@ -47,8 +47,8 @@ Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
 ## Layout
 - `src/` `filters.c` / `filters.h` (the three filters and their FPR models), `keys.h` (seeded disjoint key sets), `a3bench.c` (plan-driven runner), `pool.c` (pinned thread pool from A2), `plat_*.c` (Windows and POSIX layers)
 - `tests/` `test_a3.c` (filter checks and mutants), `run_tests.sh` (whole suite), `test_make_plans.py`, `test_process.py`
-- `scripts/` build, plan generation, the measurement run, the build rerun, processing, plots
-- `data/raw/` `b2_20261211T133430Z/` (the main run and `build_fix.*`, the B3-6 rerun, each with its `meta.txt`)
+- `scripts/` build, plan generation, the measurement run, the build rerun, the N2 extension, processing, plots
+- `data/raw/` `b2_20261211T133430Z/` (the main run, `build_fix.*`, the B3-6 rerun, and `mid.*`, the N2 extension, each with its `meta.txt`)
 - `data/processed/` processed tables and verdicts
 - `plots/` figures used by the report
 - `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
@@ -59,6 +59,7 @@ Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
 bash tests/run_tests.sh                        # build, every check, the 5 mutants
 bash scripts/run_batch2.sh                     # AC power, machine idle, about 5 minutes -> data/raw/b2_<time>/
 bash scripts/rerun_build.sh data/raw/b2_<time> # B3-6: remeasure the 16 build points -> build_fix.*
+bash scripts/run_mid.sh data/raw/b2_<time>     # extension: the 56 lookup/latency/build points at N2 -> mid.*
 python scripts/process.py data/raw/b2_20261211T133430Z data/processed
 python scripts/plots.py data/processed plots
 python ../tools/results_tables.py .             # reports/RESULTS_TABLES.md
