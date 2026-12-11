@@ -54,6 +54,7 @@ in Git Bash started with "Run as administrator" (VTune needs it):
     bash A1-os-cpu-features/scripts/run_batch2.sh && bash A1-os-cpu-features/scripts/run_vtune.sh
 
 `run_batch2.sh` refuses to start on battery, without the large-page pool,
-with modified tracked files, or until CPU load stays under 15%. Data lands
+with modified tracked files, or during a start-up burst (total CPU load 30% or more; it retries for up to
+10 minutes, then stops with an error). Data lands
 in new folders `data/raw/b2_<time>/` and `data/raw/vt_<time>/`, each with a
 `meta.txt`.

@@ -29,6 +29,7 @@ was wrong stay in the log.
 | 6 (Hector's 12) | Manage scope: less time on infrastructure and approval gates. Depth, rigor and analysis are 80% of the grade. | Agreed. Technical depth 25 + experimental rigor 25 + analysis 30 = 80 of 100 points. | A1 now has 3 batches instead of 5. The correction gate is proportionate: failure-path tests only for the sweep runner, and an A/B only for bugs found after data exists. The realistic-working-set interaction grid is cut, and the interaction uses E2a. Approval is asked only at batch boundaries. |
 | 7 | Asked to restart and close apps before rerunning: "but i have no extra apps open". Restarting before every run will not scale to the measurement sweeps. | Valid, and the AI was wrong twice. The ~300 processes are Windows and HP services, not Hector's apps, so "close apps" did nothing (W2). And the runner started a new process for every test group, each allocating and freeing its own large pages, so every group could hit error 1450 on its own. After about an hour of use even two adjacent 2 MiB pages (a 4 MiB request) failed. | `a1bench sweep` runs all groups of a plan in one process. It allocates one large-page pool at start-up, sized for the largest group (256 MiB covers E2b's two 128 MiB buffers), verifies it, and reuses it for every group. Large-page checks run first in `run_tests.sh`. One restart per sweep, not per test (B1-6). |
 | 8 | "am i going to have to rerun all the tests?? we need to improve effeciency on progress being made" | Valid. Rerunning unchanged code costs Hector a wait and proves nothing new. | `run_tests.sh --quick` reruns only what depends on the runner and on large pages. Laptop runs are batched so each one needs at most one action from Hector, and push approval is asked in advance ("push if it all passes"). |
+| 9 | "but that will never happen, wdym go quiet": the run script waited for CPU load under 15%, which this laptop may never reach. | Partly valid. Measured: idle total load is 15-22% (per CPU 7-32%) from Windows services, the Claude app and its remote session; it did dip under 15% twice (4/4/8% and 25/11/4%), so the wait was not endless, and it already stopped with an error after 10 minutes. But "quiet" was the wrong word and 15% was set without measuring the idle baseline: on this machine it would often have waited 10 minutes and then failed. | The gate now only excludes start-up bursts (search indexing measured at 40-90%): 3 samples under 30%, at most 10 minutes, then a loud error. Background load during the run is recorded per repetition and analysed under rule 9, not used to block. The measurement run is started by Hector in his own elevated Git Bash with the remote session stopped, so Claude's session adds no load. |
 
 ## What the AI did, and how it was checked
 
@@ -160,6 +161,15 @@ Pre-checks on the laptop, before any measurement:
   for every point, whether time per access depends on the recorded
   busy fraction across its repetitions. Repetition times in these runs
   varied by about 4% while the busy fraction ranged from 0.20 to 0.50.
+- Smoke run of all four plans (1 repetition, 5 ms; not data): every plan
+  runs, pools are 128, 130, 128 and 4 MiB (all inside the 256 MiB holder),
+  no migration. 4 rows (H4 stream co-runs) had `overlap_ok=0`: at 5 ms the
+  victim does only 2 passes, the co-runner's chunk rounds up to one whole
+  64 MiB pass, so it cannot finish the 2 chunks the overlap check needs.
+  The check failed safe (a co-run it cannot confirm is flagged, never
+  passed). At the real 200 ms setting the same group did 64 passes and every
+  row had `overlap_ok=1`. Limitation, written down: overlap can only be
+  confirmed when the victim's work is at least 3 chunks.
 - VTune 2026.6 (rule 10, H10). Non-elevated, hardware-event collection is
   refused ("Run the product as administrator"); the sampling driver
   (sepdrv5, sepdal) is loaded. Whether VBS also hides the counters can only

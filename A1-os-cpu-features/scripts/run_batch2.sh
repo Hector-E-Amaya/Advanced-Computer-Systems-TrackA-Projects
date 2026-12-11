@@ -6,8 +6,12 @@
 #   - the working tree is clean (the commit is recorded with the data),
 #   - the boot-time large-page pool is held (lp_holder status OK),
 #   - the laptop is on AC power,
-#   - total CPU load is under 15% in 3 consecutive 2 s samples (it waits up
-#     to 10 minutes for that).
+#   - no start-up burst: total CPU load under 30% in 3 consecutive 2 s
+#     samples. This laptop idles at 15-22% total (Windows services,
+#     measured 2026-12-11, AI-USE concern 9), so 30% only excludes bursts
+#     such as search indexing after boot (40-90%). It retries every 60 s for
+#     at most 10 minutes, then stops with an error; it never waits forever.
+#     Background load during the run is recorded per repetition (rule 9).
 # Then it runs the four plans in plans/ with fixed seeds, one a1bench sweep
 # per plan, and writes meta.txt (commit, seeds, uptime, free memory, power,
 # pool, start/end times) next to the CSVs and the per-plan stderr logs.
@@ -33,15 +37,16 @@ power=$(pwsh_ '(Get-CimInstance Win32_Battery | Select-Object -First 1).BatteryS
 [ "$power" = 2 ] || die "not on AC power (Win32_Battery.BatteryStatus=$power, need 2)"
 
 quiet=0
+LOAD_MAX=30
 for try in $(seq 1 10); do
   loads=$(pwsh_ "Get-Counter '\\Processor(_total)\\% Processor Time' -SampleInterval 2 -MaxSamples 3 | % { [int]\$_.CounterSamples[0].CookedValue }" | tr '\n' ' ')
   echo "load check $try: $loads"
-  if awk -v l="$loads" 'BEGIN { n = split(l, a, " "); for (i = 1; i <= n; i++) if (a[i] >= 15) exit 1; exit !(n == 3) }'; then
+  if awk -v l="$loads" -v m="$LOAD_MAX" 'BEGIN { n = split(l, a, " "); for (i = 1; i <= n; i++) if (a[i] >= m) exit 1; exit !(n == 3) }'; then
     quiet=1; break
   fi
-  sleep 60
+  if [ "$try" -lt 10 ]; then sleep 60; fi
 done
-[ "$quiet" = 1 ] || die "CPU load did not drop under 15% within 10 minutes"
+[ "$quiet" = 1 ] || die "CPU load stayed at or above ${LOAD_MAX}% for 10 minutes (last: $loads); find the busy process in Task Manager and rerun"
 if [ "$check_only" = 1 ]; then echo "run_batch2: pre-checks passed (large pages: $src; AC power)"; exit 0; fi
 
 id="b2_$(date -u +%Y%m%dT%H%M%SZ)"
