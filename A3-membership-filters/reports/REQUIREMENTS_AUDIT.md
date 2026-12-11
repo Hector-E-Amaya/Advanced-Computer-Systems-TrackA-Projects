@@ -61,3 +61,20 @@ are in `AI-USE.md`, "Closing audit".
 Nothing in A3 is off-target. The remaining partial items (two sizes for
 throughput, no 12-bit XOR, no counters) are stated in the report's
 limitations.
+
+## Scripts and tests: what each one is for
+
+Final review (Hector: every script and test must relate to the project
+and the guidelines). Every source file, script and test is listed with
+the PDF item it serves. None is unused: each is called by another script
+or named in the README.
+
+| File | What it does | PDF item it serves |
+| --- | --- | --- |
+| `src/filters.c`, `src/filters.h` | blocked Bloom, XOR (8/16), cuckoo (8/12/16, insert, lookup, delete) and their FPR models | "blocked Bloom filter baseline plus two advanced filters" |
+| `src/keys.h` | seeded member and disjoint negative keys | "achieved FPR on an independent negative set" |
+| `src/pool.c`, `src/plat_*.c`, `src/a3bench.c` | pinned threads, timer, busy logger, `rdtscp` latency, the plan-driven runner | throughput, p95/p99, thread scaling; common requirement 3 |
+| `scripts/make_plans.py`, `scripts/run_batch2.sh`, `scripts/rerun_build.sh`, `scripts/run_mid.sh` | the plan, the run, the B3-6 build rerun, the middle-size (N2) extension | the size, FPR, negative-share, load and width knobs |
+| `scripts/process.py`, `scripts/plots.py` | processed CSVs, Wilson intervals, verdicts; the seven figures | all four required plots |
+| `tests/test_a3.c`, `tests/run_tests.sh` | 23 filter checks (no false negatives, FPR against the model, deletes), 17 suite checks, 5 mutants | common requirement 4; rubric "correct API and validation" |
+| `tests/test_make_plans.py`, `tests/test_process.py` | the plans and replacement rules on known inputs; byte-for-byte reprocessing and RESULTS_TABLES | common requirement 5 |

@@ -34,7 +34,6 @@ import math
 import os
 import statistics
 import sys
-from collections import defaultdict
 
 KEYF = ("exp", "kernel", "threads", "m", "k", "n", "density", "structure", "tile")
 HEADER = ("exp,kernel,threads,cpus,m,k,n,density,structure,nnz,layout,tile,rep,pos,calls,ticks,"

@@ -62,3 +62,20 @@ are in `AI-USE.md`, "Closing audit".
 
 Nothing in A2 is off-target. The one weak area is structure (E4), whose
 smaller differences the report already calls "not evidence".
+
+## Scripts and tests: what each one is for
+
+Final review (Hector: every script and test must relate to the project
+and the guidelines). Every source file, script and test is listed with
+the PDF item it serves. None is unused: each is called by another script
+or named in the README.
+
+| File | What it does | PDF item it serves |
+| --- | --- | --- |
+| `src/scalar.c`, `src/simd.c` | dense GEMM (naive, tiled, AVX2 micro-kernel) and CSR SpMM (scalar, AVX2, column-major variants); `peak_fma`, `bw_read`, `bw_triad` roofs | "dense GEMM baseline and CSR-SpMM"; scalar / SIMD; roofline |
+| `src/matrix.c` | seeded generators (uniform, banded, power-law), dense-to-CSR conversion, the FP64 check | sparsity and structure knobs; conversion; "validate dense and sparse results" |
+| `src/pool.c`, `src/job.c`, `src/plat_*.c`, `src/a2bench.c` | pinned thread pool, row splits, timer and busy logger, the plan-driven runner | threads 1-8; common requirement 3 |
+| `scripts/make_plans.py`, `scripts/run_batch2.sh`, `scripts/rerun_flagged.sh` | tune, main and refine stages (R4, R5), the measurement run, the G2-1 rerun | the required sweeps; break-even refinement |
+| `scripts/process.py`, `scripts/plots.py` | processed CSVs, d\* (R6), verdicts; the six figures | break-even, roofline, working set, conversion plots |
+| `tests/test_a2.c`, `tests/run_tests.sh` | 33 kernel checks, 20 suite checks (including the no-vectorize check with a negative control), 4 mutants | common requirement 4; rubric "correctness tests, and robust threading" |
+| `tests/test_make_plans.py`, `tests/test_process.py` | the stage rules on known inputs; byte-for-byte reprocessing and RESULTS_TABLES | common requirement 5 |

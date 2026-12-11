@@ -97,6 +97,16 @@ static void die(int code, const char *m)
     exit(code);
 }
 
+/* bookkeeping allocations of the runner: a failure stops it like any other
+ * allocation failure (exit 4) instead of dereferencing NULL */
+static void *xmalloc(size_t n)
+{
+    void *p = malloc(n ? n : 1);
+    if (!p)
+        die(4, "out of memory");
+    return p;
+}
+
 /* ---------------- plan ---------------- */
 
 static int find_name(const char *s, const char **names, int n)
@@ -828,7 +838,7 @@ static int run_plan(ctx *cx, plan *pl)
         return rc;
     }
     fprintf(stderr, "calibrated %d points\n", pl->np);
-    int *o = malloc((size_t)pl->np * sizeof *o);
+    int *o = xmalloc((size_t)pl->np * sizeof *o);
     uint64_t r = cx->seed ^ 0x6A0F;
     for (int rep = 0; rep < cx->reps && !rc; rep++) {
         for (int i = 0; i < pl->np; i++)

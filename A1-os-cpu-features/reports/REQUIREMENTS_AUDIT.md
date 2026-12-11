@@ -43,3 +43,22 @@ judgement: **answered**, **partial** (answered with a stated gap) or
 
 Nothing in A1 is off-target: every experiment feeds a hypothesis that
 answers a PDF item.
+
+## Scripts and tests: what each one is for
+
+Final review (Hector: every script and test must relate to the project
+and the guidelines). Every source file, script and test is listed with
+the PDF item it serves. None is unused: each is called by another script
+or named in the README.
+
+| File | What it does | PDF item it serves |
+| --- | --- | --- |
+| `src/chase.c`, `src/kernels.c` | the pointer chase (TLB levels, DRAM) and the FMA / stream kernels, one bottleneck each | "Design controlled microbenchmarks"; M1, M2, the interaction |
+| `src/plat_win.c`, `src/a1bench.c` | pinning with read-back, verified large pages, per-CPU busy time; the plan-driven runner | "system tools such as ... taskset ... or OS-specific equivalents"; common requirement 3 |
+| `src/lp_holder.c`, `scripts/install_lp_holder.ps1` | a boot-time pool of 2 MiB pages, the only way to get them on this 8 GB laptop | M2 (large pages) and the interaction |
+| `plans/*.plan`, `scripts/run_batch2.sh` | every measured point, with the run's pre-checks and `meta.txt` | common requirements 3 and 5 |
+| `scripts/run_vtune.sh`, `tools/run_vtune_all.sh` | VTune counters (clock, IPC, walks, STLB hits, per-thread H13) | "Include perf counters or OS statistics" |
+| `scripts/process.py`, `scripts/plots.py` | processed CSVs and verdicts; the five figures | common requirements 2 and 5; analysis |
+| `tests/test_chase.c`, `tests/test_win.c`, `tests/run_tests.sh` | 36 chase and kernel checks, the runner checks, 7 mutants | common requirement 4 |
+| `tests/test_process.sh` | processed CSVs and RESULTS_TABLES reproduce byte for byte | common requirement 5 |
+| `tools/capture_env.sh`, `tools/check_env.sh`, `tools/test_capture_env.sh` | `env.txt`, its gate and its failure-path tests | common requirement 3 |

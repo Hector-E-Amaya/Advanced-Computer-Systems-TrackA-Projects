@@ -93,6 +93,16 @@ static void die(int code, const char *m)
     exit(code);
 }
 
+/* bookkeeping allocations of the runner: a failure stops it like any other
+ * allocation failure (exit 4) instead of dereferencing NULL */
+static void *xmalloc(size_t n)
+{
+    void *p = malloc(n ? n : 1);
+    if (!p)
+        die(4, "out of memory");
+    return p;
+}
+
 /* ---------------- filters ---------------- */
 
 /* Bloom's bits per key and k come from a search over the FPR model that
@@ -606,12 +616,17 @@ static int run_insdel(const ctx *cx, const point *p, int rep)
         return 4;
     size_t slots = (size_t)(c.nbuckets * CUCKOO_SLOTS), total = (size_t)(0.95 * (double)slots);
     uint64_t *k = malloc(total * sizeof *k);
-    if (!k)
+    if (!k) {
+        cuckoo_free(&c);
         return 4;
+    }
     for (size_t i = 0; i < total; i++)
         k[i] = key_at(cx->seed ^ 0x1D5 ^ (uint64_t)rep, i, 0);
-    if (plat_pin_current_thread(cx->order[0]))
+    if (plat_pin_current_thread(cx->order[0])) {
+        free(k);
+        cuckoo_free(&c);
         return 4;
+    }
     for (int dir = 0; dir < 2; dir++)
         for (int band = 0; band < 19; band++) {
             int b = dir == 0 ? band : 18 - band;
@@ -676,7 +691,7 @@ static int run_plan(ctx *cx, plan *pl)
                     pl->p[i].threads, cx->ncpu);
             return 2;
         }
-    int *gid = malloc((size_t)pl->np * sizeof *gid), *lead = malloc((size_t)pl->np * sizeof *lead), ng = 0;
+    int *gid = xmalloc((size_t)pl->np * sizeof *gid), *lead = xmalloc((size_t)pl->np * sizeof *lead), ng = 0;
     for (int i = 0; i < pl->np; i++) {
         gid[i] = -1;
         for (int g = 0; g < ng && gid[i] < 0; g++)
@@ -687,7 +702,7 @@ static int run_plan(ctx *cx, plan *pl)
             gid[i] = ng++;
         }
     }
-    int *gord = malloc((size_t)ng * sizeof *gord), *idx = malloc((size_t)pl->np * sizeof *idx);
+    int *gord = xmalloc((size_t)ng * sizeof *gord), *idx = xmalloc((size_t)pl->np * sizeof *idx);
     for (int g = 0; g < ng; g++)
         gord[g] = g;
     uint64_t r = cx->seed ^ 0x6A0F;
@@ -752,11 +767,11 @@ static int run_plan(ctx *cx, plan *pl)
             } else
                 p->calls = 1;
         }
-        int *ord = malloc((size_t)nm * sizeof *ord), nt = 0;
+        int *ord = xmalloc((size_t)nm * sizeof *ord), nt = 0;
         for (int i = 0; i < nm; i++)
             if (pl->p[idx[i]].op != OP_SPACE)
                 ord[nt++] = idx[i];
-        int *o2 = malloc((size_t)(nt ? nt : 1) * sizeof *o2);
+        int *o2 = xmalloc((size_t)(nt ? nt : 1) * sizeof *o2);
         for (int rep = 0; rep < cx->reps && !rc; rep++) {
             memcpy(o2, ord, (size_t)nt * sizeof *o2);
             shuffle(o2, nt, &r);

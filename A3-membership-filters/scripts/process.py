@@ -7,7 +7,10 @@ RAW_DIR is data/raw/b2_<time>/ from run_batch2.sh: run.csv and, if any
 point was load-hit, rerun.csv (rule R9: a rerun point replaces the
 original whatever it shows; the rerun must cover exactly the points whose
 rows were all busy-flagged), and build_fix.csv after rerun_build.sh (gate
-finding B3-6: it replaces every E6 build point). OUT_DIR gets:
+finding B3-6: it replaces every E6 build point), and mid.csv after
+run_mid.sh (the middle-size extension: E3 and E6 at N2, added to the
+tables; it must cover exactly the points of make_plans.py mid, and it is
+not used by any verdict). OUT_DIR gets:
 
   points.csv      every timed point: repetitions, median ns per op (R1),
                   spread, Mops/s, flagged repetitions, unflagged median (R7)
@@ -133,10 +136,10 @@ def wilson(fp, negs, z=1.959964):
 
 def read_rows(raw):
     rows = []
-    for stage in ("run", "rerun", "build_fix"):
+    for stage in ("run", "rerun", "build_fix", "mid"):
         p = os.path.join(raw, stage + ".csv")
         if not os.path.exists(p):
-            if stage in ("rerun", "build_fix"):
+            if stage in ("rerun", "build_fix", "mid"):
                 continue
             sys.exit(f"process: missing {p}")
         with open(p, newline="") as f:
@@ -158,10 +161,17 @@ def apply_build_fix(rows):
     fix = {make_plans.row_key(r) for r in rows if r["stage"] == "build_fix"}
     if not fix:
         return rows
-    old = {make_plans.row_key(r) for r in rows if r["stage"] != "build_fix" and r["op"] == "build"}
+    old = {make_plans.row_key(r) for r in rows if r["stage"] in ("run", "rerun") and r["op"] == "build"}
     if fix != old or any(r["op"] != "build" for r in rows if r["stage"] == "build_fix"):
         sys.exit("process: build_fix.csv does not cover exactly the E6 build points")
-    return [r for r in rows if r["stage"] == "build_fix" or r["op"] != "build"]
+    return [r for r in rows if r["stage"] in ("build_fix", "mid") or r["op"] != "build"]
+
+
+def check_mid(rows):
+    """the middle-size extension must cover exactly the points of make_plans.py mid"""
+    got = {make_plans.row_key(r) for r in rows if r["stage"] == "mid"}
+    if got and got != {make_plans.plan_key(ln) for ln in make_plans.mid_plan()[1:]}:
+        sys.exit("process: mid.csv does not cover exactly the points of make_plans.py mid")
 
 
 def apply_rerun(rows):
@@ -378,12 +388,13 @@ def main(argv):
     raw, outd = argv[1], argv[2]
     os.makedirs(outd, exist_ok=True)
     allrows = read_rows(raw)
+    check_mid(allrows)
     rows, r9 = apply_rerun([r for r in allrows if r["stage"] != "build_fix"])
     rows = apply_build_fix(rows + [r for r in allrows if r["stage"] == "build_fix"])
     pts = collect(rows)
 
     ck = []
-    for stage in ("run", "rerun", "build_fix"):
+    for stage in ("run", "rerun", "build_fix", "mid"):
         sr = [r for r in allrows if r["stage"] == stage]
         if not sr:
             continue
@@ -439,7 +450,7 @@ def main(argv):
 
     e3, e3l, e5, e6 = [], [], [], []
     for f, p in CONFIGS:
-        for n in (N1, N3):
+        for n in [x for x in (N1, N2, N3) if x != N2 or ("E3", "lookup", f, p, N2, 0.0, 1, 0.0) in pts]:
             for neg in NEG:
                 v = m(("E3", "lookup", f, p, n, neg, 1, 0.0))
                 e3.append([f, p, n, neg, v, None if not v else 1e3 / v])

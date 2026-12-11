@@ -4,12 +4,12 @@ processed CSVs (every plotted number traces to data/processed/).
 
   e2_fpr_space.png   measured FPR (95% Wilson interval) vs bits per entry,
                      with each configuration's model FPR
-  e3_lookup.png      1-thread throughput vs negative share, N1 and N3
+  e3_lookup.png      1-thread throughput vs negative share, one panel per size
   e3_latency.png     p50 / p95 / p99 at N3, 50% negatives
   e3_latency_neg.png p50 and p99 vs negative share at N3 (closing audit)
   e4_insdel.png      cuckoo insert / delete throughput and evictions vs load
   e5_threads.png     throughput vs threads at N3, 50% negatives
-  e6_build.png       build time per key at N1 and N3
+  e6_build.png       build time per key, one bar per size
 """
 import csv
 import os
@@ -68,7 +68,7 @@ def e2(d, out):
 def e3(d, out):
     r = rows(d, "e3_lookup.csv")
     ns = sorted({int(x["n"]) for x in r})
-    fig, axes = plt.subplots(1, len(ns), figsize=(10, 3.8), sharey=True)
+    fig, axes = plt.subplots(1, len(ns), figsize=(5 * len(ns), 3.8), sharey=True)
     for ax, n in zip(axes, ns):
         for i, (f, p) in enumerate(CONFIGS):
             v = sorted((float(x["neg_share"]), float(x["mops"])) for x in r
@@ -174,13 +174,13 @@ def e6(d, out):
     r = rows(d, "e6_build.csv")
     ns = sorted({int(x["n"]) for x in r})
     fig, ax = plt.subplots(figsize=(7, 3.6))
-    w = 0.38
+    w = 0.8 / len(ns)
     for j, n in enumerate(ns):
         ys = []
         for f, p in CONFIGS:
             v = [x for x in r if x["filter"] == f and x["param"] == p and int(x["n"]) == n]
             ys.append(float(v[0]["ns_per_key"]) if v else 0)
-        ax.bar([i + (j - 0.5) * w for i in range(len(CONFIGS))], ys, width=w - 0.03, color=C[j], label=f"N = {n:,}")
+        ax.bar([i + (j - (len(ns) - 1) / 2) * w for i in range(len(CONFIGS))], ys, width=w - 0.03, color=C[j], label=f"N = {n:,}")
     ax.set_xticks(range(len(CONFIGS)))
     ax.set_xticklabels([name(f, p) for f, p in CONFIGS], fontsize=7)
     ax.set_ylabel("build time per key (ns, median)")

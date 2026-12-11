@@ -91,6 +91,16 @@ static void die(int code, const char *msg)
     exit(code);
 }
 
+/* bookkeeping allocations of the runner: a failure stops it like any other
+ * allocation failure (exit 4) instead of dereferencing NULL */
+static void *xmalloc(size_t n)
+{
+    void *p = malloc(n ? n : 1);
+    if (!p)
+        die(4, "out of memory");
+    return p;
+}
+
 static int parse_point(char *line, point *pt, char *err, size_t errlen)
 {
     char *tok[10];
@@ -543,8 +553,8 @@ static int run_plan(ctx *cx, plan *pl)
             return 2;
         }
     /* groups */
-    int *gid = malloc((size_t)pl->np * sizeof *gid), ng = 0;
-    int *leader = malloc((size_t)pl->np * sizeof *leader);
+    int *gid = xmalloc((size_t)pl->np * sizeof *gid), ng = 0;
+    int *leader = xmalloc((size_t)pl->np * sizeof *leader);
     for (int i = 0; i < pl->np; i++) {
         gid[i] = -1;
         for (int g = 0; g < ng; g++)
@@ -557,14 +567,14 @@ static int run_plan(ctx *cx, plan *pl)
             gid[i] = ng++;
         }
     }
-    int *gorder = malloc((size_t)ng * sizeof *gorder);
+    int *gorder = xmalloc((size_t)ng * sizeof *gorder);
     for (int g = 0; g < ng; g++)
         gorder[g] = g;
     rng r;
     rng_seed(&r, cx->seed ^ 0x5EED5EEDull);
     shuffle(gorder, ng, &r);
-    const point **members = malloc((size_t)pl->np * sizeof *members);
-    int *idx = malloc((size_t)pl->np * sizeof *idx);
+    const point **members = xmalloc((size_t)pl->np * sizeof *members);
+    int *idx = xmalloc((size_t)pl->np * sizeof *idx);
     int rc = 0;
     for (int gi = 0; gi < ng && !rc; gi++) {
         int g = gorder[gi], nm = 0;
@@ -593,7 +603,7 @@ static int run_plan(ctx *cx, plan *pl)
                 members[0]->density, structure_name(members[0]->st), nm);
         for (int i = 0; i < nm && !rc; i++)
             rc = prepare(cx, &pl->p[idx[i]], &in);
-        int *ord = malloc((size_t)nm * sizeof *ord);
+        int *ord = xmalloc((size_t)nm * sizeof *ord);
         for (int rep = 0; rep < cx->reps && !rc; rep++) {
             for (int i = 0; i < nm; i++)
                 ord[i] = i;
