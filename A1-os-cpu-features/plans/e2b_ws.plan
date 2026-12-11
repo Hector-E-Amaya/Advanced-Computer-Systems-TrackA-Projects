@@ -1,0 +1,5 @@
+# E2b: realistic working sets (H9): all lines of W bytes, 4 KiB vs 2 MiB
+# pages measured interleaved in the same group.
+--exp E2b_64K  --kernel chase --configs 4k:packed,2m:packed --bytes 64K  --places alone
+--exp E2b_64M  --kernel chase --configs 4k:packed,2m:packed --bytes 64M  --places alone
+--exp E2b_128M --kernel chase --configs 4k:packed,2m:packed --bytes 128M --places alone

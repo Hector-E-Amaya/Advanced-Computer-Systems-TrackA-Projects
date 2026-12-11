@@ -1,0 +1,7 @@
+# M1: SMT interference (HYPOTHESES.md H1-H4). Victim on CPU 2; co-runner
+# runs the same kernel on its own buffer: sibling = CPU 2's SMT sibling,
+# other = a CPU on another core, never CPU 0's core (rule 4).
+--exp H1_fma_tp  --kernel fma_tp  --places alone,sibling,other
+--exp H2_fma_lat --kernel fma_lat --places alone,sibling,other
+--exp H3_chase_dram_64M --kernel chase --configs 2m:packed --bytes 64M --places alone,sibling,other
+--exp H4_stream_64M --kernel stream --configs 4k --bytes 64M --places alone,sibling,other

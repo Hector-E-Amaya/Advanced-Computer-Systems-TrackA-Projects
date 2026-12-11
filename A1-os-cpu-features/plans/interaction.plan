@@ -1,0 +1,5 @@
+# Interaction (H11-H13): E2a chase by victim and co-runner, each over its
+# own N pages; 4 KiB test vs packed 2 MiB control, alone/sibling/other.
+--exp I_n512  --kernel chase --configs 4k:page,2m:packed --n 512  --places alone,sibling,other
+--exp I_n1536 --kernel chase --configs 4k:page,2m:packed --n 1536 --places alone,sibling,other
+--exp I_n6144 --kernel chase --configs 4k:page,2m:packed --n 6144 --places alone,sibling,other

@@ -45,3 +45,15 @@ Measurements run as one `a1bench sweep --plan FILE` per experiment: one
 process grabs a single verified large-page pool at start-up and reuses it for
 every group, so a sweep needs at most one fresh restart beforehand (Windows
 fragments the 8 GB of RAM over time and then refuses 2 MiB pages, error 1450).
+
+## Run the measurements (Batch 2)
+
+Laptop plugged in and left alone for about 20 minutes. From the repo root
+in Git Bash started with "Run as administrator" (VTune needs it):
+
+    bash A1-os-cpu-features/scripts/run_batch2.sh && bash A1-os-cpu-features/scripts/run_vtune.sh
+
+`run_batch2.sh` refuses to start on battery, without the large-page pool,
+with modified tracked files, or until CPU load stays under 15%. Data lands
+in new folders `data/raw/b2_<time>/` and `data/raw/vt_<time>/`, each with a
+`meta.txt`.

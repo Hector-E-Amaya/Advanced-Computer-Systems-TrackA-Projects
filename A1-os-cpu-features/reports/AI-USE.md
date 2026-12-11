@@ -136,6 +136,36 @@ Bugs found by the correction gate (compile, tests, line-by-line review):
 | B1-10 | `plat_large_source` wrote "unusable: " plus a 200-byte error into a 200-byte buffer | The message could be cut short (never an overflow: `snprintf` truncates). gcc 16.2 flags it with `-Werror=format-truncation`; gcc 13 here does not, even at level 2 | Buffer raised to 256 bytes. Caught by the laptop build; the build is the regression check |
 | T-1 | A test expected the cycle check to report "repeat" (-2) for a 4-node loop-with-tail checked as n = 4; the check correctly stops after 4 steps and reports "no return" (-3) | The test was wrong, not the code: both codes are failures | Test now checks the same shape as n = 5 (-2) and as n = 4 (-3) |
 
+### Batch 2: measurement set-up (2026-12-11)
+
+AI wrote: `plans/m1_smt.plan`, `plans/e2a_tlb.plan`, `plans/e2b_ws.plan`,
+`plans/interaction.plan` (one line per comparison group, exactly the
+points in HYPOTHESES.md), `scripts/run_batch2.sh` (pre-checks, then one
+sweep per plan into a new `data/raw/b2_<time>/` with `meta.txt`) and
+`scripts/run_vtune.sh` (counters, elevated).
+
+Pre-checks on the laptop, before any measurement:
+
+- Busy logger (rule 9). With the machine idle by Task Manager standards
+  (4-8% total just before), two 12-repetition runs had every repetition
+  flagged: the busiest other CPU averaged 20-50% during each 0.3 s
+  repetition, never the victim's own core. An independent per-CPU counter
+  read right after showed 7-32% per CPU (15-22% total) with nothing of ours
+  running, so the logger reports real Windows background work, not an
+  artefact. The values are quantized in 15.6 ms timer ticks (for example
+  6/19 = 0.3158), which is a resolution limit, not an error. Consequence:
+  rule 9's 10% threshold, fixed before this laptop's idle load was known,
+  flags every row. Rule 9 is not changed. It already says flagged points are
+  re-run only where the flag is shown to move the value, so Batch 3 tests,
+  for every point, whether time per access depends on the recorded
+  busy fraction across its repetitions. Repetition times in these runs
+  varied by about 4% while the busy fraction ranged from 0.20 to 0.50.
+- VTune 2026.6 (rule 10, H10). Non-elevated, hardware-event collection is
+  refused ("Run the product as administrator"); the sampling driver
+  (sepdrv5, sepdal) is loaded. Whether VBS also hides the counters can only
+  be seen from an elevated run, which `run_vtune.sh` does; if it fails, the
+  counter checks are reported as not testable (rule 11).
+
 ### Where the AI was wrong
 
 | # | Claim | What the evidence showed | Correction |
