@@ -15,6 +15,7 @@ was wrong stay in the log.
 | D4 | 2026-12-11 | Step 1 (environment tools) approved before the full A1 plan. The A1 plan needs separate approval before Step 2. |
 | D5 | 2026-12-11 | Layout approved: this repo holds all four projects, one subfolder each, A1 first. The due date is set aside. Priority is correctness of scripts and tests and strict adherence to the PDF; report and submission structure come later. |
 | D6 | 2026-12-11 | Hector will grant "Lock pages in memory" (needed for large pages) using `tools/grant_lock_pages.c`, and will close unneeded apps before the final capture and all measurements. |
+| D7 | 2026-12-11 | Large pages come from a boot-time holder: `lp_holder`, started at every boot by the scheduled task "A1LargePagePool" (installed once with `scripts/install_lp_holder.ps1`, removable with `-Remove`), holds 256 MiB of 2 MiB pages, and `a1bench` takes its pages from that pool. Chosen over trimming startup apps, because 9 minutes after a restart Windows could not supply even one 2 MiB page. |
 
 ## Concerns (Hector)
 
@@ -26,6 +27,8 @@ was wrong stay in the log.
 | 4 (Hector's 7) | Using minima and medians is contradictory. | Valid, with a caveat. It is not a logical contradiction, because the two were meant for different purposes. But it left a choice of statistic for each comparison, which allows picking the one that supports a claim. | Rule 2: the median is the only statistic for every hypothesis test and table, all compared points are measured interleaved in the same run, and minima appear only in the re-run audit, labelled as such. |
 | 5 (Hector's 11) | Relax unrealistic validation: exact VTune counts, guaranteed absence of cache conflicts, and byte-identical plots are not achievable. | Agreed for VTune counts, cache conflicts and plots. The overview did ask for VTune counts to "match a hand count" and for a fixed bound on lines per set. Not agreed for processed data: byte-identical CSVs come from deterministic code, are cheap, and were achieved in all three ECSE 4320 projects. | Rule 11: counters are checked against an estimate within a band, or reported as not testable if VTune fails under VBS. Cache effects are measured by the packed control, not claimed to be absent. CSVs stay byte-identical; plots only have to regenerate. |
 | 6 (Hector's 12) | Manage scope: less time on infrastructure and approval gates. Depth, rigor and analysis are 80% of the grade. | Agreed. Technical depth 25 + experimental rigor 25 + analysis 30 = 80 of 100 points. | A1 now has 3 batches instead of 5. The correction gate is proportionate: failure-path tests only for the sweep runner, and an A/B only for bugs found after data exists. The realistic-working-set interaction grid is cut, and the interaction uses E2a. Approval is asked only at batch boundaries. |
+| 7 | Asked to restart and close apps before rerunning: "but i have no extra apps open". Restarting before every run will not scale to the measurement sweeps. | Valid, and the AI was wrong twice. The ~300 processes are Windows and HP services, not Hector's apps, so "close apps" did nothing (W2). And the runner started a new process for every test group, each allocating and freeing its own large pages, so every group could hit error 1450 on its own. After about an hour of use even two adjacent 2 MiB pages (a 4 MiB request) failed. | `a1bench sweep` runs all groups of a plan in one process. It allocates one large-page pool at start-up, sized for the largest group (256 MiB covers E2b's two 128 MiB buffers), verifies it, and reuses it for every group. Large-page checks run first in `run_tests.sh`. One restart per sweep, not per test (B1-6). |
+| 8 | "am i going to have to rerun all the tests?? we need to improve effeciency on progress being made" | Valid. Rerunning unchanged code costs Hector a wait and proves nothing new. | `run_tests.sh --quick` reruns only what depends on the runner and on large pages. Laptop runs are batched so each one needs at most one action from Hector, and push approval is asked in advance ("push if it all passes"). |
 
 ## What the AI did, and how it was checked
 
@@ -86,11 +89,59 @@ After the fixes, on Linux: both C tools build with `-Werror`, `shellcheck` is
 clean, and 19 of 19 tests pass against stubs (after S1-7). The no-git regression test fails
 on the old `capture_info` (exit 0) and passes on the new one.
 
+### Batch 1: benchmark tools and their tests (2026-12-11)
+
+AI wrote: `src/chase.{h,c}` (pointer-chase layouts and cycle check),
+`src/kernels.{h,c}` (FMA throughput, FMA latency, streaming read),
+`src/plat.h` and `src/plat_win.c` (timer, topology, pinning, verified
+allocation, per-CPU busy time), `src/a1bench.c` (the runner: `topo`,
+`maxalloc`, `run`), `tests/test_chase.c` (portable), `tests/test_win.c`
+(Windows), `tests/run_tests.sh` and `scripts/build.sh`. No measurement was
+taken in this batch.
+
+How the tests are themselves tested: six deliberate bugs (mutants), each a
+compile-time flag, are built by `run_tests.sh`, and each must make its test
+fail.
+
+| Mutant | Fault it plants | Test that must fail |
+| --- | --- | --- |
+| `MUTANT_POW2_STRIDE` | every chase node at the same page offset (one L1 set) | `test_chase` set-spread and slot checks |
+| `MUTANT_TWO_CYCLE` | the chase splits into two cycles | `test_chase` cycle checks |
+| `MUTANT_WRONG_SIBLING` | sibling assumed to be CPU+2 instead of read | `test_win` topology vs env.txt |
+| `MUTANT_NO_AFFINITY` | thread never pinned | `test_win` pin read-back |
+| `MUTANT_FALLBACK` | "large" buffer silently gets 4 KiB pages | `test_win` independent page re-check |
+| `MUTANT_NO_CORUNNER` | co-runner thread does no work | `run_tests.sh` CSV check (overlap, co-runner work) |
+
+Checked on Linux before handing over: everything cross-compiles with
+MinGW-w64 gcc 13 and `-std=c11 -O2 -Wall -Wextra -Werror`, including each
+mutant build; `shellcheck` is clean; `test_chase` passes 36 of 36 natively;
+the two portable mutants are caught; the CSV checker in `run_tests.sh` was
+fed one good file and eight broken ones (wrong header, row count, overlap,
+co-runner work, CPU, warm-up flag, short repetition, migration) and
+rejected exactly the eight.
+
+Bugs found by the correction gate (compile, tests, line-by-line review):
+
+| # | Bug | Effect | Fix and check |
+| --- | --- | --- | --- |
+| B1-1 | `plat_topology_read` read the processor-group number after freeing the buffer that held it, on its error path | Undefined behaviour on a multi-group machine (not this laptop, which has one group) | Number copied before `free`. Caught by gcc `-Werror=use-after-free` on the first build; the build is the regression check |
+| B1-2 | `plat_other_core_cpu` skipped the core with index 0, assuming Windows numbers the core that holds CPU 0 as core 0 | If the numbering differed, the "other core" placement could land on CPU 0's core, breaking rule 4 | Now skips the core of CPU 0 by lookup; `test_win` checks the chosen CPU avoids both CPU 0's core and the victim's core |
+| B1-3 | The seed-determinism check in `run_tests.sh` compared 12 columns, the 12th being the calibrated work count, which is measured | It would have failed on correct code (a false alarm, never a false pass) | Compares columns 1 to 11 (the run plan) only. Found in review, before the first Windows run |
+| B1-4 | `run_tests.sh` named its scratch folder `TMP`, which is the Windows temp variable that Git Bash exports; the build ran before the folder was created | On the laptop gcc could not create temporary files and the whole suite stopped at "FAIL build" (never a false pass). Missed here because Linux gcc uses `TMPDIR`, not `TMP` | Renamed to `TMPD`. Found on the first laptop run, which reproduced it by pointing `TMP` at a missing folder (same error) and the normal `TMP` (no error). The laptop rerun with `TMP` exported is the regression check |
+| B1-5 | `test_win.c` spun on a `volatile` counter it never read; gcc 16.2 (laptop) reports this as set-but-unused, gcc 13 (here) does not, and `-Werror` made it a build error | `test_win.exe` did not build on the laptop | The counter is now stored to a `volatile` sink. Found on the first laptop run; with only that warning demoted the build succeeded, so it was the only compile error |
+| B1-6 | Design bug: every test group ran in its own process and allocated and freed its own 2 MiB pages | On a long-running 8 GB laptop each group could fail with error 1450, forcing a restart per run (concern 7) | One large-page pool per sweep (`a1bench sweep --plan`), 2 MiB-aligned slices cleared and re-verified before each group; `run` uses the same path with one group. New checks: a 2-group sweep appends 24 rows and reports one 4 MiB pool; three bad plans exit 2 and write nothing |
+| B1-7 | The `run_tests.sh` check "maxalloc: 64 MiB of verified 2 MiB pages" tested how much large-page memory the machine has, not whether the code works | After a restart (uptime 4 min, about 950 MiB free, 249 processes) Windows refused a 64 MiB large-page buffer twice (error 1450) while a 4 MiB pool worked, so a code check failed on an environment fact. That 64 MiB refusal is itself H8 evidence (H8's falsifier is "less than 64 MiB right after a fresh boot"); H8 is measured and reported in Batch 2, with this run kept as a data point | The check now asks for one verified 2 MiB page, as a single buffer and with the new `maxalloc --chunks` mode. `maxalloc` now starts at 2 MiB and doubles, and `--chunks` counts how many separate 2 MiB pages Windows can supply when they need not come in one request |
+| B1-8 | `run_tests.sh` passed `$?` to `expect` after a `$(tail ...)` in the same command, so `$?` was tail's status (0), not the test's | A failing `test_win` or `test_chase` was printed as PASS (the summary still showed "20/21", and the failing sub-check printed its own FAIL line, so nothing was hidden in practice) | Exit status saved first (`rc=$?`). Caught on the laptop when `test_win` printed "PASS test_win (test_win: 20/21 passed)". A/B in bash: the old form reports 0 after `false`, the new form reports 1 |
+| B1-9 | Environment limit, not a code bug: on this laptop Windows could not supply even one 2 MiB page 9 minutes after a restart (error 1450; about 1.5 GB free, 1.4 GB standby, 9.8 GB committed on 7.7 GB of RAM, search indexer busy) | No large-page experiment (M2, H3, the interaction) can run, and the large-page tests fail | `src/lp_holder.c` creates one committed large-page section at boot (Microsoft's guidance is to allocate large pages at startup) and holds it; `plat_alloc` maps it with `FILE_MAP_LARGE_PAGES` and carves slices, each re-checked with `QueryWorkingSetEx`; if the holder exists but its pool cannot be mapped, 2 MiB requests fail rather than switch source. Every run prints where its large pages came from. New checks: `lp_holder` with no arguments exits 2; an impossible 64 GiB pool exits 1 with a FAIL status line (D7) |
+| B1-10 | `plat_large_source` wrote "unusable: " plus a 200-byte error into a 200-byte buffer | The message could be cut short (never an overflow: `snprintf` truncates). gcc 16.2 flags it with `-Werror=format-truncation`; gcc 13 here does not, even at level 2 | Buffer raised to 256 bytes. Caught by the laptop build; the build is the regression check |
+| T-1 | A test expected the cycle check to report "repeat" (-2) for a 4-node loop-with-tail checked as n = 4; the check correctly stops after 4 steps and reports "no return" (-3) | The test was wrong, not the code: both codes are failures | Test now checks the same shape as n = 5 (-2) and as n = 4 (-3) |
+
 ### Where the AI was wrong
 
 | # | Claim | What the evidence showed | Correction |
 | --- | --- | --- | --- |
 | W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
+| W2 | Large pages failed because of Hector's open apps, so he should close them before rerunning | He had no extra apps open; the ~300 processes are Windows and HP services. The cause is fragmentation over time plus a runner that allocated per group | Stopped asking for it. The runner now allocates once per sweep (B1-6) |
 
 ### Large pages after the grant (first attempt, 2026-12-11)
 
