@@ -8,6 +8,8 @@
 #      CSV invariants, append, seed determinism, no rows on failure,
 #      maxalloc)
 #   4. mutants: each deliberate bug is built and must make its test fail
+#      (MUTANT_FMA_SAME_INIT is checked right after test_chase, on the
+#      generated code of fma_tp)
 #
 # --quick reruns only what depends on the runner and on large pages:
 # test_win, the a1bench checks and the MUTANT_NO_CORUNNER check (it skips
@@ -48,6 +50,23 @@ if [ "$quick" = 0 ]; then
   expect "test_chase ($(tail -n 1 "$TMPD/test_chase.out"))" "$rc"
   grep '^FAIL' "$TMPD/test_chase.out"
 fi
+
+# fma_tp must keep 10 separate FMA chains in the code the compiler makes
+# (B1-11: with equal starting values gcc merged them into one chain, and
+# no timing alone shows it). Counts the distinct destination registers of
+# the vfmadd instructions in fma_tp. Flags as in scripts/build.sh.
+fma_chains() { # fma_chains EXTRA_CFLAG... -> distinct FMA accumulators in fma_tp
+  local s="$TMPD/kernels_$#.s"
+  "${CC:-gcc}" -std=c11 -O2 -mavx2 -mfma "$@" -S "$A1/src/kernels.c" -o "$s" || { echo 0; return; }
+  awk '/^fma_tp:/ { f = 1; next } /^[A-Za-z_][A-Za-z0-9_]*:/ { f = 0 }
+       f && /vfmadd[0-9]+pd/ { print $NF }' "$s" | sort -u | wc -l
+}
+chains=$(fma_chains)
+[ "$chains" -ge 10 ]
+expect "fma_tp keeps 10 independent FMA chains ($chains in the generated code)" $?
+chains=$(fma_chains -DMUTANT_FMA_SAME_INIT)
+[ "$chains" -lt 10 ]
+expect "mutant MUTANT_FMA_SAME_INIT is caught ($chains chain(s))" $?
 
 HEADER="exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed"
 

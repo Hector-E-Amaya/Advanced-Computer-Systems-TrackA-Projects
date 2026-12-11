@@ -1,0 +1,79 @@
+a1bench: pool 130 MiB of verified 2 MiB pages (free before: 1775 MiB; from shared pool Global\A1LargePagePool (256 MiB))
+a1bench: group 1/26: E2a_2m_n24
+a1bench: E2a_2m_n24 2m:page work=191517516 per rep
+a1bench: E2a_2m_n24 2m:packed work=203011960 per rep
+a1bench: group 2/26: E2a_4k_n96
+a1bench: E2a_4k_n96 4k:page work=83487660 per rep
+a1bench: E2a_4k_n96 2m:packed work=202146428 per rep
+a1bench: group 3/26: E2a_4k_n192
+a1bench: E2a_4k_n192 4k:page work=83129289 per rep
+a1bench: E2a_4k_n192 2m:packed work=198857474 per rep
+a1bench: group 4/26: E2a_4k_n48
+a1bench: E2a_4k_n48 4k:page work=202907106 per rep
+a1bench: E2a_4k_n48 2m:packed work=203011960 per rep
+a1bench: group 5/26: E2a_4k_n32
+a1bench: E2a_4k_n32 4k:page work=202012782 per rep
+a1bench: E2a_4k_n32 2m:packed work=193484838 per rep
+a1bench: group 6/26: E2a_4k_n8192
+a1bench: E2a_4k_n8192 4k:page work=4587868 per rep
+a1bench: E2a_4k_n8192 2m:packed work=72343672 per rep
+a1bench: group 7/26: E2a_4k_n1024
+a1bench: E2a_4k_n1024 4k:page work=47714063 per rep
+a1bench: E2a_4k_n1024 2m:packed work=72421785 per rep
+a1bench: group 8/26: E2a_2m_n16
+a1bench: E2a_2m_n16 2m:page work=202981990 per rep
+a1bench: E2a_2m_n16 2m:packed work=202473863 per rep
+a1bench: group 9/26: E2a_4k_n768
+a1bench: E2a_4k_n768 4k:page work=82353083 per rep
+a1bench: E2a_4k_n768 2m:packed work=201111599 per rep
+a1bench: group 10/26: E2a_4k_n512
+a1bench: E2a_4k_n512 4k:page work=83227408 per rep
+a1bench: E2a_4k_n512 2m:packed work=202116714 per rep
+a1bench: group 11/26: E2a_4k_n256
+a1bench: E2a_4k_n256 4k:page work=82133684 per rep
+a1bench: E2a_4k_n256 2m:packed work=203011960 per rep
+a1bench: group 12/26: E2a_2m_n8
+a1bench: E2a_2m_n8 2m:page work=202996974 per rep
+a1bench: E2a_2m_n8 2m:packed work=202384457 per rep
+a1bench: group 13/26: E2a_4k_n4096
+a1bench: E2a_4k_n4096 4k:page work=9895646 per rep
+a1bench: E2a_4k_n4096 2m:packed work=71428572 per rep
+a1bench: group 14/26: E2a_4k_n2048
+a1bench: E2a_4k_n2048 4k:page work=17639000 per rep
+a1bench: E2a_4k_n2048 2m:packed work=72395093 per rep
+a1bench: group 15/26: E2a_2m_n48
+a1bench: E2a_2m_n48 2m:page work=80013967 per rep
+a1bench: E2a_2m_n48 2m:packed work=202250497 per rep
+a1bench: group 16/26: E2a_4k_n16
+a1bench: E2a_4k_n16 4k:page work=195854997 per rep
+a1bench: E2a_4k_n16 2m:packed work=201834863 per rep
+a1bench: group 17/26: E2a_4k_n1536
+a1bench: E2a_4k_n1536 4k:page work=46827641 per rep
+a1bench: E2a_4k_n1536 2m:packed work=72404624 per rep
+a1bench: group 18/26: E2a_4k_n8
+a1bench: E2a_4k_n8 4k:page work=199550106 per rep
+a1bench: E2a_4k_n8 2m:packed work=181052078 per rep
+a1bench: group 19/26: E2a_4k_n384
+a1bench: E2a_4k_n384 4k:page work=83535845 per rep
+a1bench: E2a_4k_n384 2m:packed work=202996974 per rep
+a1bench: group 20/26: E2a_4k_n24
+a1bench: E2a_4k_n24 4k:page work=200656695 per rep
+a1bench: E2a_4k_n24 2m:packed work=202384457 per rep
+a1bench: group 21/26: E2a_4k_n3072
+a1bench: E2a_4k_n3072 4k:page work=11979909 per rep
+a1bench: E2a_4k_n3072 2m:packed work=72315137 per rep
+a1bench: group 22/26: E2a_4k_n128
+a1bench: E2a_4k_n128 4k:page work=82160677 per rep
+a1bench: E2a_4k_n128 2m:packed work=202295131 per rep
+a1bench: group 23/26: E2a_4k_n64
+a1bench: E2a_4k_n64 4k:page work=186706498 per rep
+a1bench: E2a_4k_n64 2m:packed work=203011960 per rep
+a1bench: group 24/26: E2a_4k_n6144
+a1bench: E2a_4k_n6144 4k:page work=7478842 per rep
+a1bench: E2a_4k_n6144 2m:packed work=72356997 per rep
+a1bench: group 25/26: E2a_2m_n32
+a1bench: E2a_2m_n32 2m:page work=202967009 per rep
+a1bench: E2a_2m_n32 2m:packed work=202176151 per rep
+a1bench: group 26/26: E2a_2m_n64
+a1bench: E2a_2m_n64 2m:page work=84472432 per rep
+a1bench: E2a_2m_n64 2m:packed work=203026948 per rep

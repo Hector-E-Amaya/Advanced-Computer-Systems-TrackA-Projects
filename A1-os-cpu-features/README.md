@@ -58,3 +58,8 @@ with modified tracked files, or during a start-up burst (total CPU load 30% or m
 10 minutes, then stops with an error). Data lands
 in new folders `data/raw/b2_<time>/` and `data/raw/vt_<time>/`, each with a
 `meta.txt`.
+
+H1 rerun after the `fma_tp` fix (AI-USE B1-11), a few minutes, same
+elevated Git Bash:
+
+    bash A1-os-cpu-features/tests/run_tests.sh --quick && bash A1-os-cpu-features/scripts/run_batch2.sh --plans m1_h1_rerun && bash A1-os-cpu-features/scripts/run_vtune.sh --only R10_fma_tp

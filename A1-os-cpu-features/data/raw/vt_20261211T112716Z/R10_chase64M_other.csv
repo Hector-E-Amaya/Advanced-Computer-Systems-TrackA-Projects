@@ -1,0 +1,5 @@
+exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed
+R10_chase64M_other,chase,2m:packed,1048576,67108864,other,2,4,0,1,0,2976032,step,2805845,10000000,280584500,94.281412,1,0,0,1,2929500,10440705.0,0.0625,5,0,1973,7
+R10_chase64M_other,chase,2m:packed,1048576,67108864,other,2,4,1,0,0,2976032,step,2814330,10000000,281433000,94.566523,1,0,0,1,2929500,10409227.1,0.0000,-1,0,1972,7
+R10_chase64M_other,chase,2m:packed,1048576,67108864,other,2,4,2,0,0,2976032,step,2810035,10000000,281003500,94.422204,1,0,0,1,2929500,10425137.1,0.0556,0,0,1972,7
+R10_chase64M_other,chase,2m:packed,1048576,67108864,other,2,4,3,0,0,2976032,step,2809353,10000000,280935300,94.399287,1,0,0,1,2929500,10427667.9,0.0556,0,0,1972,7

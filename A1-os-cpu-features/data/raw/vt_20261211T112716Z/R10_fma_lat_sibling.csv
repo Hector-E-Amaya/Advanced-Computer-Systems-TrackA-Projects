@@ -1,0 +1,5 @@
+exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed
+R10_fma_lat_sibling,fma_lat,none,0,0,sibling,2,3,0,1,0,231871839,iter,2651871,10000000,265187100,1.143680,1,0,0,1,228248811,860708575.2,0.0556,1,0,1921,7
+R10_fma_lat_sibling,fma_lat,none,0,0,sibling,2,3,1,0,0,231871839,iter,2625644,10000000,262564400,1.132369,1,0,0,1,231871808,883104518.4,0.0000,-1,0,1924,7
+R10_fma_lat_sibling,fma_lat,none,0,0,sibling,2,3,2,0,0,231871839,iter,2620319,10000000,262031900,1.130072,1,0,0,1,224625814,857246060.5,0.1176,0,1,1926,7
+R10_fma_lat_sibling,fma_lat,none,0,0,sibling,2,3,3,0,0,231871839,iter,2607729,10000000,260772900,1.124642,1,0,0,1,228248811,875278109.8,0.0625,0,0,1926,7

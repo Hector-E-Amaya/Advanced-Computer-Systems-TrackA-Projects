@@ -1,0 +1,5 @@
+exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed
+R10_stream64M_sibling,stream,4k,0,67108864,sibling,2,3,0,1,0,76546048,line,5226954,10000000,522695400,6.828509,1,0,0,1,75497472,144438753.4,0.0606,1,0,1814,7
+R10_stream64M_sibling,stream,4k,0,67108864,sibling,2,3,1,0,0,76546048,line,5109124,10000000,510912400,6.674576,1,0,0,1,75497472,147769895.6,0.0606,0,0,1823,7
+R10_stream64M_sibling,stream,4k,0,67108864,sibling,2,3,2,0,0,76546048,line,5092008,10000000,509200800,6.652215,1,0,0,1,75497472,148266601.3,0.0323,6,0,1823,7
+R10_stream64M_sibling,stream,4k,0,67108864,sibling,2,3,3,0,0,76546048,line,5072042,10000000,507204200,6.626132,1,0,0,1,75497472,148850250.1,0.0312,4,0,1823,7

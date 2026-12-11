@@ -1,0 +1,9 @@
+a1bench: pool 128 MiB of verified 2 MiB pages (free before: 1719 MiB; from shared pool Global\A1LargePagePool (256 MiB))
+a1bench: group 1/4: H1_fma_tp
+a1bench: H1_fma_tp none work=208601988 per rep
+a1bench: group 2/4: H4_stream_64M
+a1bench: H4_stream_64M 4k work=69 per rep
+a1bench: group 3/4: H2_fma_lat
+a1bench: H2_fma_lat none work=251325170 per rep
+a1bench: group 4/4: H3_chase_dram_64M
+a1bench: H3_chase_dram_64M 2m:packed work=2996505 per rep

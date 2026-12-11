@@ -1,0 +1,10 @@
+a1bench: pool 128 MiB of verified 2 MiB pages (free before: 2074 MiB; from shared pool Global\A1LargePagePool (256 MiB))
+a1bench: group 1/3: E2b_128M
+a1bench: E2b_128M 4k:packed work=2393056 per rep
+a1bench: E2b_128M 2m:packed work=2896244 per rep
+a1bench: group 2/3: E2b_64M
+a1bench: E2b_64M 4k:packed work=2841085 per rep
+a1bench: E2b_64M 2m:packed work=3065579 per rep
+a1bench: group 3/3: E2b_64K
+a1bench: E2b_64K 4k:packed work=72262854 per rep
+a1bench: E2b_64K 2m:packed work=72634109 per rep

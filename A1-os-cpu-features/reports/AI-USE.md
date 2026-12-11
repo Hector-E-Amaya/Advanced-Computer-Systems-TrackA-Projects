@@ -176,12 +176,68 @@ Pre-checks on the laptop, before any measurement:
   be seen from an elevated run, which `run_vtune.sh` does; if it fails, the
   counter checks are reported as not testable (rule 11).
 
+### Batch 2: run and correction gate (2026-12-11)
+
+Hector ran `run_batch2.sh` and `run_vtune.sh` elevated at commit 558a61d
+(uptime 28 min, AC power, load check 5 5 3 %, holder OK, every sweep's
+large pages from the shared pool). Raw data: `data/raw/b2_20261211T112129Z/`
+and `data/raw/vt_20261211T112716Z/`.
+
+Row checks (script over every row, not a sample):
+
+- Row counts as planned: m1_smt 144, e2a_tlb 624, e2b_ws 72,
+  interaction 216; every point has 12 repetitions, the first a warm-up.
+- Every row: `migrated=0`, `co_migrated=0`, `min_time_ok=1`; every co-run
+  row `overlap_ok=1` and `co_accesses>0`; every alone row `ccpu=-1`;
+  `ns` equals `ticks` x 1e9 / `tick_hz` and `ns_per_access` equals
+  `ns / accesses`. Placements are only (2,-1), (2,3) and (2,4): sibling 3,
+  other-core 4, never CPU 0's core.
+- Seeds are S+i per group as designed (1001-1004 m1, 1002-1027 e2a,
+  1003-1005 e2b, 1004-1006 interaction).
+- Busy flag (rule 9): 73/144, 131/624, 32/72, 33/216 rows. Not a gate
+  failure; Batch 3 tests whether the flag moves the value.
+
+VTune (18 of 18 collected). "PASS" from the script only meant a report
+existed, so each counter was checked against a first-principles estimate
+(rule 11). The counts come from event sampling, so they are multiples of
+the sampling interval and a count of one interval (for example 600018) is
+coarse.
+
+- Frequency (rule 10): CPU_CLK_UNHALTED.THREAD / REF_TSC is 1.82-1.84 for
+  every compute and TLB run, in all three placements, about 3.66 GHz if
+  the TSC runs at the 2.0 GHz base clock (the 3.7 GHz single-core maximum
+  is the ceiling). The 64 MiB chase runs at 1.74 in every placement and
+  stream other-core at 1.80. So no placement changed the clock by more
+  than about 1%; placement effects are not frequency effects.
+- H10 counters: 4 KiB pages, walks per load 0.000 at N = 64, 512 and
+  1024, 0.003 at N = 1536, 0.580 at N = 8192; STLB hits per load 0.004 at
+  N = 64 (fits the 64-entry L1 DTLB) and 0.93-0.97 at N = 512-1536 (misses
+  the L1 DTLB, hits the STLB). The packed 2 MiB control at N = 8192 has 0
+  walks. These match the TLB sizes in env.txt. Verdicts are Batch 3.
+- INST_RETIRED.ANY: fma_tp and fma_lat had the same IPC (0.511 and
+  0.504). A 10-chain FMA loop should retire about 12 instructions per
+  5 cycles (IPC about 2.4), a 1-chain loop much less. Equal IPC for both
+  kernels led to B1-11 below; the counter itself agrees with the code that
+  actually ran.
+
+Bug found by this gate:
+
+| # | Bug | Effect | Fix and check |
+| --- | --- | --- | --- |
+| B1-11 | `fma_tp` started its 10 accumulators at the same value. They then compute identical values, and gcc -O2 proved it and merged them: the compiled loop of `fma_tp` was byte-for-byte the loop of `fma_lat` (one FMA chain, unrolled twice). Shown by disassembling both functions (gcc 13 here); the laptop data match it | All 36 H1 rows in `b2_20261211T112129Z/m1_smt.csv` measured an FMA latency chain, not FMA throughput: sibling 1.10 ns per "10-FMA iteration" is about 4 cycles, below the 5-cycle floor of 10 FMAs on 2 FMA ports. Timing alone could not catch it, because 1 chain at 4-5 cycles and 10 chains at 5 cycles take nearly the same time alone. The R10_fma_tp VTune runs measured the same wrong code. H2-H4 and E2/interaction rows are not affected (other kernels) | Accumulators now start at distinct values in +/- pairs (sum stays 0, so the existing kernel tests are unchanged and pass 36/36). New check in `run_tests.sh`: counts the distinct FMA destination registers in the generated code of `fma_tp` (10 now); mutant `MUTANT_FMA_SAME_INIT` restores the old start and gives 1, so the check fails on it. Rerun of H1 only (`plans/m1_h1_rerun.plan`, same seed 1001) and R10_fma_tp only (`run_vtune.sh --only R10_fma_tp`). The old rows stay in the raw data and are excluded from analysis |
+
+Observation for Batch 3, not a bug: with the true single chain, fma_lat
+takes about 1.34 ns per FMA alone and on another core, but 1.10 ns with
+the sibling busy (VTune: same clock in all three). That is about 5 versus
+4 cycles per dependent FMA; H2's analysis has to explain it, not hide it.
+
 ### Where the AI was wrong
 
 | # | Claim | What the evidence showed | Correction |
 | --- | --- | --- | --- |
 | W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
 | W2 | Large pages failed because of Hector's open apps, so he should close them before rerunning | He had no extra apps open; the ~300 processes are Windows and HP services. The cause is fragmentation over time plus a runner that allocated per group | Stopped asking for it. The runner now allocates once per sweep (B1-6) |
+| W3 | `fma_tp` has "10 independent 256-bit accumulators ... so one thread can saturate the FMA units" (kernels.h) | The compiler merged the 10 identical chains into one; the claim was about the source, not the code that ran. Found from the Batch 2 data and disassembly | B1-11: distinct starting values, and a test on the generated code |
 
 ### Large pages after the grant (first attempt, 2026-12-11)
 

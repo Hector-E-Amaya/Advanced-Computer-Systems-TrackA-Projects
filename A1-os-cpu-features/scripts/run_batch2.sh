@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_batch2.sh [--check] - run every A1 measurement sweep once, into a new folder
+# run_batch2.sh [--check] [--plans A,B] - run every A1 measurement sweep once, into a new folder
 # data/raw/b2_<UTC time>/ (never overwrites). Git Bash on the test laptop.
 #
 # Before measuring it checks, and refuses to start unless:
@@ -16,14 +16,33 @@
 # per plan, and writes meta.txt (commit, seeds, uptime, free memory, power,
 # pool, start/end times) next to the CSVs and the per-plan stderr logs.
 # --check runs the pre-checks only and measures nothing.
+# --plans runs only the named plans (each with its fixed seed below), e.g.
+# --plans m1_h1_rerun for the H1 rerun after B1-11.
 set -euo pipefail
 check_only=0
-case "${1:-}" in --check) check_only=1 ;; "") ;; *) echo "usage: run_batch2.sh [--check]" >&2; exit 2 ;; esac
+only=""
+usage() { echo "usage: run_batch2.sh [--check] [--plans A,B]" >&2; exit 2; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) check_only=1; shift ;;
+    --plans) [ $# -ge 2 ] || usage; only="$2"; shift 2 ;;
+    *) usage ;;
+  esac
+done
 A1="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$A1"
 B="$A1/build"
 PLANS=(m1_smt e2a_tlb e2b_ws interaction)
 SEEDS=(1001 1002 1003 1004)
+declare -A SEED_OF=([m1_smt]=1001 [e2a_tlb]=1002 [e2b_ws]=1003 [interaction]=1004 [m1_h1_rerun]=1001)
+if [ -n "$only" ]; then
+  PLANS=(); SEEDS=()
+  IFS=, read -r -a sel <<<"$only"
+  for p in "${sel[@]}"; do
+    [ -n "${SEED_OF[$p]:-}" ] && [ -f "plans/$p.plan" ] || { echo "run_batch2: unknown plan $p" >&2; exit 2; }
+    PLANS+=("$p"); SEEDS+=("${SEED_OF[$p]}")
+  done
+fi
 pwsh_() { powershell.exe -NoProfile -Command "$1" | tr -d '\r'; }
 die() { echo "run_batch2: $*" >&2; exit 1; }
 

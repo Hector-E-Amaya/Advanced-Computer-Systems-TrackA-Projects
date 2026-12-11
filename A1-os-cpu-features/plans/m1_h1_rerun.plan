@@ -1,0 +1,6 @@
+# Rerun of H1 only (AI-USE B1-11): in b2_20261211T112129Z, gcc had merged
+# fma_tp's 10 FMA chains into one, so those H1 rows measured an FMA
+# latency chain, not FMA throughput. Same line as in m1_smt.plan; run with
+# seed 1001, the seed H1 got as group 1 of that sweep. The old rows stay in
+# the raw data and are excluded from analysis.
+--exp H1_fma_tp  --kernel fma_tp  --places alone,sibling,other

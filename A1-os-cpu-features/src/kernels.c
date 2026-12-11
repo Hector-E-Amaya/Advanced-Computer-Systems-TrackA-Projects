@@ -15,11 +15,25 @@ static double hsum(__m256d v)
     return (t[0] + t[1]) + (t[2] + t[3]);
 }
 
+/* Each accumulator starts at a different value, in +/- pairs (c0 + c1 = 0,
+ * ...) so fma_tp(0) still sums to exactly 0.
+ * With equal starts the 10 chains compute the same values, and gcc -O2
+ * merges them into one chain (found in Batch 2, B1-11): fma_tp then ran
+ * 1 FMA per iteration, like fma_lat. MUTANT_FMA_SAME_INIT restores the
+ * equal starts; tests/run_tests.sh checks the generated code. */
 double fma_tp(uint64_t iters)
 {
     const __m256d a = _mm256_set1_pd(FMA_A), b = _mm256_set1_pd(FMA_B);
+#ifdef MUTANT_FMA_SAME_INIT
     __m256d c0 = _mm256_set1_pd(0.0), c1 = c0, c2 = c0, c3 = c0, c4 = c0,
             c5 = c0, c6 = c0, c7 = c0, c8 = c0, c9 = c0;
+#else
+    __m256d c0 = _mm256_set1_pd(-0.45), c1 = _mm256_set1_pd(0.45),
+            c2 = _mm256_set1_pd(-0.35), c3 = _mm256_set1_pd(0.35),
+            c4 = _mm256_set1_pd(-0.25), c5 = _mm256_set1_pd(0.25),
+            c6 = _mm256_set1_pd(-0.15), c7 = _mm256_set1_pd(0.15),
+            c8 = _mm256_set1_pd(-0.05), c9 = _mm256_set1_pd(0.05);
+#endif
     for (uint64_t i = 0; i < iters; i++) {
         c0 = _mm256_fmadd_pd(c0, a, b); c1 = _mm256_fmadd_pd(c1, a, b);
         c2 = _mm256_fmadd_pd(c2, a, b); c3 = _mm256_fmadd_pd(c3, a, b);

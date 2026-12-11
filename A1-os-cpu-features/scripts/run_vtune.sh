@@ -17,7 +17,20 @@
 # this is recorded as "not testable" (rule 11) and the script exits 0.
 # Raw VTune results go to build/vt/ (ignored by git); the per-run CSV
 # reports and a1bench CSVs go to the data folder.
+# --only A,B collects only the runs whose names start with A or B (e.g.
+# --only R10_fma_tp for the rerun after B1-11); the counters-work probe
+# then is the first selected run.
 set -uo pipefail
+only=""
+if [ "${1:-}" = "--only" ] && [ $# -eq 2 ]; then only="$2"
+elif [ $# -gt 0 ]; then echo "usage: run_vtune.sh [--only PREFIX,...]" >&2; exit 2; fi
+wanted() { # wanted NAME: selected by --only (all when --only is not given)
+  [ -z "$only" ] && return 0
+  local p
+  IFS=, read -r -a ps <<<"$only"
+  for p in "${ps[@]}"; do case "$1" in "$p"*) return 0 ;; esac; done
+  return 1
+}
 A1="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$A1" || exit 1
 B="$A1/build"
@@ -41,6 +54,7 @@ meta="$out/meta.txt"
   echo "commit: $(git rev-parse HEAD)"
   echo "vtune: $("$VT" -version 2>&1 | tr -d '\r' | head -n 1)"
   echo "events: $EV"
+  [ -z "$only" ] || echo "only: $only"
   echo "start_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } >"$meta"
 
@@ -49,6 +63,7 @@ fail=0
 collect() { # collect NAME a1bench-run-options...
   local name="$1"
   shift
+  wanted "$name" || return 0
   if "$VT" -collect-with runsa -knob event-config="$EV" -r "$res/$name" -- \
        "$B/a1bench.exe" run --exp "$name" "$@" --reps 3 --seed 7 --out "$out/$name.csv" \
        >"$out/$name.vtune.log" 2>&1 &&
@@ -64,7 +79,7 @@ collect() { # collect NAME a1bench-run-options...
 }
 
 # First collection decides whether counters work at all.
-if ! collect H10_4k_n64 --kernel chase --configs 4k:page --n 64 --places alone; then
+if [ -z "$only" ] && ! collect H10_4k_n64 --kernel chase --configs 4k:page --n 64 --places alone; then
   { echo "result: NOT TESTABLE (rule 11): VTune could not collect hardware events"
     sed -n '1,20p' "$out/H10_4k_n64.vtune.log"; } >>"$meta"
   echo "run_vtune: counters not available; recorded as not testable in $meta"
@@ -80,6 +95,7 @@ for p in alone sibling other; do
   collect "R10_chase64M_$p" --kernel chase --configs 2m:packed --bytes 64M --places "$p"
   collect "R10_stream64M_$p" --kernel stream --configs 4k --bytes 64M --places "$p"
 done
+[ $((ok + fail)) -gt 0 ] || die "--only $only selected no run"
 echo "end_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$meta"
 echo "result: $ok collected, $fail failed" >>"$meta"
 echo "run_vtune: $ok collected, $fail failed -> $out"
