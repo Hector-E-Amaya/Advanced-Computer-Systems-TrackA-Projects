@@ -1,0 +1,49 @@
+# A2 AI-use log
+
+A running log of what the AI (Claude) did, what was independently tested
+or changed, the decisions Hector made, and every concern Hector raised with
+its verdict. Entries where the AI was wrong stay in the log.
+
+## Decisions (Hector)
+
+| # | Date | Decision |
+| --- | --- | --- |
+| D1 | 2026-12-11 | A2 overview approved (FP32, AVX2 + FMA, own pinned pool, CSR SpMM, no GPU bonus), with the seven adjustments below applied before implementation. Hector's assessment: the scope covers the assignment and is, if anything, slightly over-engineered; his main concern is measurement quality. No more kernels or experiments unless the results need them. |
+
+## Concerns (Hector)
+
+| # | Concern | Verdict | Outcome |
+| --- | --- | --- | --- |
+| 1 | Disable and verify auto-vectorization for the scalar kernels. | Valid, and already planned: `scripts/build.sh` compiles `scalar.c` with `-fno-tree-vectorize -fno-tree-slp-vectorize`. Checked now: gcc 13 at -O3 *without* those flags emits 14 packed instructions in `scalar.c`, with them 0 (8 scalar `ss` instructions, which are one lane). At -O2 gcc 13 emitted none even without the flags, so the flags alone would have looked fine on a compiler that does not vectorize anyway; the check has to show it can fail. | `tests/run_tests.sh` greps the generated code of `scalar.c` (same flags as the build) for packed float arithmetic and must find none; a negative control builds it at -O3 without the flags and must find some. Runs on the laptop's gcc 16, which is the compiler that matters. |
+| 2 | Clearly distinguish estimated memory traffic from measured bandwidth in the roofline. | Valid. The overview said intensity would be "computed from bytes moved", which reads as measured; it is a model. | Roofs are measured in the same run (`peak_fma`, `bw_read`, `bw_triad`). Each kernel's arithmetic intensity is labelled as a model: compulsory traffic (each matrix once) as an upper bound on intensity, plus a stated reuse model for B. The report never calls a model number "measured". Measured DRAM traffic would need VTune (an elevated step), so it is not planned; stated as a limitation. |
+| 3 | Fair timing boundaries and equivalent inputs across dense and sparse kernels. | Valid; checked against the code, mostly already true. Same input: dense A is `csr_to_dense` of the same seeded CSR, B is the same seeded matrix, C the same buffer. Same boundary: every multiply kernel writes all of C inside the timed call; input generation, pool start-up and scratch allocation are outside it. Two choices had to be stated: `gemm_simd` packs A and B inside the timed call (as a BLAS does, so it is part of its cost), and the CSR conversion is not in the SpMM time (it is timed on its own in E8, with its allocation). | Written into HYPOTHESES.md (rules) and the report's method section. |
+| 4 | Include a 100% density case and refine measurements around any crossover. | Valid. The overview's grid stopped at 50%. | Density grid now ends at 100%. Refinement is pre-registered: after the coarse grid, a script finds the two bracketing densities for each crossover and adds 5 log-spaced points between them, run in the same sitting with the same seed. The rule is committed before any data. |
+| 5 | Establish correctness tolerances and kernel tuning procedures before measurement. | Tolerance: already fixed, and implemented: every result is checked against an FP64 reference with the rigorous bound gamma(t) times the sum of absolute products (t products per entry), err/bound must be <= 1, and the runner checks every point before timing it and stops the sweep if one fails. Tuning: valid gap, the overview had no procedure. | Tuning stage first (E7): pre-registered candidate tiles (dense) and widths (SpMM) at fixed sizes, winner = lowest median, fixed for the rest of the sweep and recorded. |
+| 6 | Estimate total sweep runtime and avoid unnecessary combinations. | Valid. | The runner gets a dry-run that prints the estimated time per experiment before anything runs. Cuts: the naive scalar kernels only at small sizes, the column-major kernels only in E7, 8 threads only in E2. Target under about an hour. |
+| 7 | The AI-resilience checkpoint must be an actual observed failure, not a predetermined conclusion. | Valid. The overview named which designs would lose before any run. The PDF's A2 checkpoint is a measured case: "an apparently optimized implementation loses due to layout, memory bandwidth, sparsity structure, or conversion overhead". (In the first reply to this concern the AI said the checkpoint would come from the bug log, e.g. B1-1; that mixed up the checkpoint with the AI-use note and was wrong.) | Each candidate is a hypothesis with a falsifier in HYPOTHESES.md (column-major B with gathers vs row-major; the widest SpMM tile at small N; 8 threads with SMT vs 4; SpMM at high density and with its conversion). The report shows only the case(s) the data actually show, and says so if a candidate did not lose. AI bugs (B1-1, ...) stay in this log, separately. |
+| 8 | "an hour is that really necessary, there has got be a more effecient way of doing it while maintaining the quality" | Valid, and the AI was wrong: "about an hour" was quoted before the sweep was costed. Costed point by point it was about 280 points x ~4.5 s = 21-25 min at 11 repetitions of >= 200 ms. | Cut by arithmetic: 7 repetitions of >= 100 ms (calls sized to 1.5x, so ~150 ms each; the timer resolves 100 ns and the busy logger's 15.6 ms tick is still < 11% of a repetition); thread counts 1 and 4 only, with 2 and 8 only in E2; structures only at the 2048 size and 4 threads; the naive kernel only up to n = 1024; 4096 only at 4 threads; crossover refinement only where a sign change is found. About 200 points x ~1.4 s + the few slow points: target about 10 minutes, printed by the runner's dry-run before it starts. Quality check kept: if the median of a point's 7 repetitions has a spread (max-min)/median above 10%, that point is rerun once automatically. |
+
+## What the AI did, and how it was checked
+
+### Batch 1: kernels and tests (2026-12-11, in progress)
+
+- Wrote `src/` (platform layer from A1's verified Windows code, matrices and
+  FP64 check, scalar and AVX2 kernels, pinned pool, job dispatch, runner)
+  and `tests/test_a2.c`. Linux container: 33/33 checks pass; each mutant
+  (ROWPTR_OFF, DROP_REMAINDER, THREAD_GAP, NO_AFFINITY) makes 5-19 checks
+  fail.
+- **B1-1 (AI bug, found by the smoke run).** The first runner set the calls
+  per repetition from one calibration call. For short calls that one call
+  was slow (start-up), so the count was too low: `bw_read` repetitions ran
+  26 ms against a 50 ms minimum (`min_time_ok` = 0 on every row). Fixed:
+  calibration doubles a batch of calls until it lasts a quarter of the
+  minimum, then aims at 1.5 x the minimum.
+- **T-1 (AI test bug, found on the laptop by the remote session).** The
+  append check in `run_tests.sh` compared the rows added by one run with
+  the rows written by another run of the same point. Under the spread rule
+  a run writes 3 or 6 rows, so the check failed at random (3 of 8 trials
+  on the laptop; run_tests 18/19), although every append kept one header
+  and added a complete block. Fixed: the rows the append added must form
+  one complete block that obeys the spread rule (checked with the same
+  `csvck`), under the one header. Nothing was committed or measured with
+  the faulty check.
