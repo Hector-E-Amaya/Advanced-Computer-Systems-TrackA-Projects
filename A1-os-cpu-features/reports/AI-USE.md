@@ -1,13 +1,38 @@
-# A1 AI-use log
+# AI-use note
 
-A running log, updated in every step and batch, of what the AI (Claude)
-did, what was independently tested or changed, the decisions Hector made,
-and every concern Hector raised with its verdict. The entries where the AI
-was wrong stay in the log.
+## Tools
+- **Claude Code** (Anthropic, Claude Opus 5.5) in cloud sessions with this
+  repository and a Linux shell: it wrote the code, tests, scripts and
+  drafts, cross-compiled and tested them with MinGW-w64 gcc 13, and
+  committed after each verified batch. On the laptop it worked through a
+  Remote Control session that could build, test and run the measurements
+  but never commit.
+- **Intel VTune Profiler 2026.6:** hardware counters (rule 10, H10, H13),
+  run as administrator by the student.
+- gcc 16.2 (MSYS2 ucrt64) and Python 3 on the laptop.
 
-## Decisions (Hector)
+## What the AI generated
+- The environment tools (`tools/`), all benchmark source (`src/`: the
+  pointer chase, the kernels, the Windows layer, the runner and the
+  boot-time large-page holder), the tests and mutants (`tests/`), the run
+  plans (`plans/`) and the scripts (`scripts/`: runs, VTune, processing,
+  plots).
+- The plots, and the drafts of HYPOTHESES, the REPORT, the requirements
+  audit and this note.
 
-| # | Date | Decision |
+The work ran in batches. Every batch passed a correction gate before it
+was committed: line-by-line review, a regression test for each bug, the
+seven mutants, a check of every raw row, a first-principles check of
+every counter, and a check that every number in the text traces to
+`data/processed/`. Findings are numbered by the step that found them (S1:
+environment capture, B1/T: Batch 1 tools and tests, B1-11: the Batch 2
+gate, B2/B3: Batch 3, A-: the closing audit, H13-: the counter run, R-:
+the final review). The full record, with each check, is the development
+log at the end of this note.
+
+## Student review contributions
+
+| # | Date | Decision (student) |
 | --- | --- | --- |
 | D1 | 2026-12-11 | All four Track A projects are required. Start with A1. |
 | D2 | 2026-12-11 | New repo, `Advanced-Computer-Systems-TrackA-Projects`, one folder per project. |
@@ -16,8 +41,8 @@ was wrong stay in the log.
 | D5 | 2026-12-11 | Layout approved: this repo holds all four projects, one subfolder each, A1 first. The due date is set aside. Priority is correctness of scripts and tests and strict adherence to the PDF; report and submission structure come later. |
 | D6 | 2026-12-11 | Hector will grant "Lock pages in memory" (needed for large pages) using `tools/grant_lock_pages.c`, and will close unneeded apps before the final capture and all measurements. |
 | D7 | 2026-12-11 | Large pages come from a boot-time holder: `lp_holder`, started at every boot by the scheduled task "A1LargePagePool" (installed once with `scripts/install_lp_holder.ps1`, removable with `-Remove`), holds 256 MiB of 2 MiB pages, and `a1bench` takes its pages from that pool. Chosen over trimming startup apps, because 9 minutes after a restart Windows could not supply even one 2 MiB page. |
-
-## Concerns (Hector)
+| D8 | 2026-12-11 | Standing approval to push after a passing gate and to rerun; proceed through A1, then A2-A4, without waiting for input, with any manual steps batched. |
+| D9 | 2026-12-11 | Format the final submission like the student's earlier class project: README cover page, REPORT in rubric order, generated RESULTS_TABLES, this note. |
 
 | # | Concern | Verdict | Outcome |
 | --- | --- | --- | --- |
@@ -30,10 +55,69 @@ was wrong stay in the log.
 | 7 | Asked to restart and close apps before rerunning: "but i have no extra apps open". Restarting before every run will not scale to the measurement sweeps. | Valid, and the AI was wrong twice. The ~300 processes are Windows and HP services, not Hector's apps, so "close apps" did nothing (W2). And the runner started a new process for every test group, each allocating and freeing its own large pages, so every group could hit error 1450 on its own. After about an hour of use even two adjacent 2 MiB pages (a 4 MiB request) failed. | `a1bench sweep` runs all groups of a plan in one process. It allocates one large-page pool at start-up, sized for the largest group (256 MiB covers E2b's two 128 MiB buffers), verifies it, and reuses it for every group. Large-page checks run first in `run_tests.sh`. One restart per sweep, not per test (B1-6). |
 | 8 | "am i going to have to rerun all the tests?? we need to improve effeciency on progress being made" | Valid. Rerunning unchanged code costs Hector a wait and proves nothing new. | `run_tests.sh --quick` reruns only what depends on the runner and on large pages. Laptop runs are batched so each one needs at most one action from Hector, and push approval is asked in advance ("push if it all passes"). |
 | 9 | "but that will never happen, wdym go quiet": the run script waited for CPU load under 15%, which this laptop may never reach. | Partly valid. Measured: idle total load is 15-22% (per CPU 7-32%) from Windows services, the Claude app and its remote session; it did dip under 15% twice (4/4/8% and 25/11/4%), so the wait was not endless, and it already stopped with an error after 10 minutes. But "quiet" was the wrong word and 15% was set without measuring the idle baseline: on this machine it would often have waited 10 minutes and then failed. | The gate now only excludes start-up bursts (search indexing measured at 40-90%): 3 samples under 30%, at most 10 minutes, then a loud error. Background load during the run is recorded per repetition and analysed under rule 9, not used to block. The measurement run is started by Hector in his own elevated Git Bash with the remote session stopped, so Claude's session adds no load. |
+| 10 | Every audit must check that the work "actually relates to what is being asked for", not only that it is correct. | Valid. | [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md) quotes every A1 requirement and rubric item with its evidence and a judgement. |
 
-## What the AI did, and how it was checked
+Concerns 2-6 were raised on the overview and changed the design before
+any measurement: E2a with its packed control (concern 2), knees on
+Delta(N) (concern 3), the median as the only test statistic (concern 4),
+counter checks within a band (concern 5). Concerns 7-9 changed how the
+laptop runs work.
 
-### Step 1: environment capture (2026-12-11)
+## Caught by the AI's own testing and review
+
+Each row is detailed, with its regression check, in the development log.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| S1-1 to S1-7 | Environment capture: a git failure still gave "status: OK"; SIGPIPE under `pipefail`; duplicate power-plan and WSL lines; missing TLB sizes under the hypervisor printed nothing; a hidden power setting printed nothing; `check_env.sh` passed a capture whose large-page test had failed | Each fixed with a regression test; `--final` mode checks values (19/19 stub tests) |
+| B1-1, B1-2 | Use-after-free on an error path; the "other core" chosen by index, not by lookup | Fixed; the build and `test_win` check them |
+| B1-3, B1-8, T-1 | Test bugs: a measured column in the determinism check; `$?` read after a `$(...)` so a failing test printed PASS; one wrong test expectation | Fixed; A/B in bash for B1-8 |
+| B1-4, B1-5, B1-10 | Laptop-only build and test failures (the `TMP` variable, gcc 16.2 warnings) | Fixed; the laptop build is the check |
+| B1-6, B1-7, B1-9 | Large pages: one allocation per test group; a code test that measured the machine's free memory; no 2 MiB page at all 9 minutes after boot | One verified pool per sweep; the boot-time holder (D7); the 64 MiB refusal became H8 evidence |
+| B1-11 | The FMA "throughput" kernel compiled to one chain (the AI-resilience checkpoint, REPORT 4.1) | Distinct starting values, a generated-code check, mutant `MUTANT_FMA_SAME_INIT`, H1 rerun |
+| B2-1 | A chained laptop command stopped with no message | ERR trap prints the failing line |
+| B3-1 to B3-4 | The 2 MiB series ended one size too early; the STLB knee moved between allocations; `process.py` read every CSV as timing data; `diff -r` compared `.gitkeep` | Extension plan; reported as a negative result (REPORT 3.3); header check with a fixture; `diff -x .gitkeep` |
+| A-1 to A-4 | Closing audit: "every untestable point was rerun" was not true for the extension run; "269 of 1056" did not trace to a CSV; the turbo drop was overstated; the TSC rate was assumed | Each corrected and bounded in REPORT 1.2 and 3.1 |
+| H13-1, H13-2 | The counter run did not reproduce the sibling slowdown; an interrupted first attempt | Counters describe their own run only (REPORT 3.7); only the complete run is used |
+| R-1 | Scorecard references for H12 and H13 pointed to the SMT section, not the interaction section, and H9 cited no section | Fixed while formatting (now 3.7 and 3.6) |
+
+## AI errors caught and retracted
+
+| # | Claim | What the evidence showed | Correction |
+| --- | --- | --- | --- |
+| W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
+| W2 | Large pages failed because of Hector's open apps, so he should close them before rerunning | He had no extra apps open; the ~300 processes are Windows and HP services. The cause is fragmentation over time plus a runner that allocated per group | Stopped asking for it. The runner now allocates once per sweep (B1-6) |
+| W3 | `fma_tp` has "10 independent 256-bit accumulators ... so one thread can saturate the FMA units" (kernels.h) | The compiler merged the 10 identical chains into one; the claim was about the source, not the code that ran. Found from the Batch 2 data and disassembly | B1-11: distinct starting values, and a test on the generated code |
+| W4 | H12's metric I = S_4k / S_ctrl would show SMT x translation interference, with caches held equal by the packed control (HYPOTHESES.md, written by the AI) | At N = 512 the control itself slows 2.79x with a sibling (two packed 32 KiB sets overflow the 48 KiB L1d), so I = 0.63 although translation cost did not change at all (Delta 1.91 alone, 1.92 with the sibling). A ratio of ratios is misleading when the baselines move differently | H12 is reported falsified as frozen. The report adds the additive measure (Delta with and without the co-runner) and explains why it is the right one |
+
+## Rejected data
+- The 36 H1 rows measured with the merged FMA kernel
+  (`data/raw/b2_20261211T112129Z/m1_smt.csv`, B1-11) stay in the raw data
+  and are listed in [`excluded.csv`](../data/processed/excluded.csv); H1
+  uses the rerun. The R10_fma_tp VTune run of the same code is likewise
+  replaced by its rerun.
+- The first environment capture after the grant (large-page test failed,
+  error 1450) is kept in `data/raw/archive/`, not used.
+- An interrupted first H13 counter attempt was not copied (H13-2).
+
+## Independent checks
+- Every headline number was recomputed from the raw CSVs by a separate
+  script that does not use `process.py` (closing audit); the raw-row gate
+  was rerun on all 1644 timing rows (0 failures).
+- `tests/test_process.sh` regenerates `data/processed/` and
+  `reports/RESULTS_TABLES.md` and checks them byte for byte.
+- Every decimal number in the REPORT prose was traced to
+  `data/processed/` (final review).
+
+## Development log (chronological)
+
+The record below was written as the work happened. Section numbers in it
+have been updated to the current REPORT. The complete history is in the
+git log (the last commit before the submission formatting is 4ad39d6).
+
+### What the AI did, and how it was checked
+
+#### Step 1: environment capture (2026-12-11)
 
 AI wrote: `tools/env_probe.c`, `tools/env_windows.ps1`,
 `tools/capture_env.sh`, `tools/check_env.sh`, `tools/test_capture_env.sh`,
@@ -90,7 +174,7 @@ After the fixes, on Linux: both C tools build with `-Werror`, `shellcheck` is
 clean, and 19 of 19 tests pass against stubs (after S1-7). The no-git regression test fails
 on the old `capture_info` (exit 0) and passes on the new one.
 
-### Batch 1: benchmark tools and their tests (2026-12-11)
+#### Batch 1: benchmark tools and their tests (2026-12-11)
 
 AI wrote: `src/chase.{h,c}` (pointer-chase layouts and cycle check),
 `src/kernels.{h,c}` (FMA throughput, FMA latency, streaming read),
@@ -137,7 +221,7 @@ Bugs found by the correction gate (compile, tests, line-by-line review):
 | B1-10 | `plat_large_source` wrote "unusable: " plus a 200-byte error into a 200-byte buffer | The message could be cut short (never an overflow: `snprintf` truncates). gcc 16.2 flags it with `-Werror=format-truncation`; gcc 13 here does not, even at level 2 | Buffer raised to 256 bytes. Caught by the laptop build; the build is the regression check |
 | T-1 | A test expected the cycle check to report "repeat" (-2) for a 4-node loop-with-tail checked as n = 4; the check correctly stops after 4 steps and reports "no return" (-3) | The test was wrong, not the code: both codes are failures | Test now checks the same shape as n = 5 (-2) and as n = 4 (-3) |
 
-### Batch 2: measurement set-up (2026-12-11)
+#### Batch 2: measurement set-up (2026-12-11)
 
 AI wrote: `plans/m1_smt.plan`, `plans/e2a_tlb.plan`, `plans/e2b_ws.plan`,
 `plans/interaction.plan` (one line per comparison group, exactly the
@@ -176,7 +260,7 @@ Pre-checks on the laptop, before any measurement:
   be seen from an elevated run, which `run_vtune.sh` does; if it fails, the
   counter checks are reported as not testable (rule 11).
 
-### Batch 2: run and correction gate (2026-12-11)
+#### Batch 2: run and correction gate (2026-12-11)
 
 Hector ran `run_batch2.sh` and `run_vtune.sh` elevated at commit 558a61d
 (uptime 28 min, AC power, load check 5 5 3 %, holder OK, every sweep's
@@ -231,7 +315,7 @@ takes about 1.34 ns per FMA alone and on another core, but 1.10 ns with
 the sibling busy (VTune: same clock in all three). That is about 5 versus
 4 cycles per dependent FMA; H2's analysis has to explain it, not hide it.
 
-### Batch 2 reruns and Batch 3: analysis (2026-12-11)
+#### Batch 2 reruns and Batch 3: analysis (2026-12-11)
 
 Hector ran the H1 and R10_fma_tp reruns elevated (`b2_20261211T114509Z`,
 `vt_20261211T114531Z`); every row passed the same gate. After the fix,
@@ -241,7 +325,7 @@ is confirmed by the counter that first hinted at the bug.
 
 AI wrote `scripts/process.py` (raw -> processed CSVs and verdicts,
 standard library, fixed formats), `scripts/plots.py`, `tests/test_process.sh`,
-three extra plans, and `reports/A1_REPORT.md`. A remote session on the
+three extra plans, and the report (now `reports/REPORT.md`). A remote session on the
 laptop (not elevated) ran the extra plans as `b2_20261211T115059Z`.
 Hector was away; he had approved pushes and reruns in advance.
 
@@ -249,7 +333,7 @@ Hector was away; he had approved pushes and reruns in advance.
 | --- | --- | --- | --- |
 | B2-1 | Hector's chained command (`run_tests.sh --quick && run_batch2.sh ...`) stopped after "run_tests: 30/30 passed" with no message | Nothing measured, nothing written. Not reproduced: run_tests exits 0 after a full pass (here and on the laptop, `rc=0`), `run_batch2.sh --check` traced line by line passed, and the same command without the test step ran. The cause is unknown | `run_batch2.sh` now has an ERR trap that prints the line and command of any failure, so a stop can never be silent again |
 | B3-1 | Plan gap: the 2 MiB E2a series ended at N = 64, one size after the expected knee (32,48], but rule 7 confirms a knee only if Delta stays up at the next two sizes | H7 could not be decided from the planned run (process.py reports it as inconclusive, not as a fake pass or fail) | Extension plan `e2a_2m_ext.plan`, N = 8 ... 96 in one run: knee (32,48]. The report says the extension decides H7 |
-| B3-2 | Finding, not a bug: the 4 KiB E2a point at N = 1536 measured Delta 1.92 ns in the planned run but 5.59 in the interaction run | Would make the second H5 knee look solid when it is not | `e2a_repeat.plan`: four allocations in one run give 5.71-6.08 ns at N = 1536 and 32.4-48.8 at N = 6144. Reported as a negative result (report 4.3); H5 and H6 hold for the planned run only |
+| B3-2 | Finding, not a bug: the 4 KiB E2a point at N = 1536 measured Delta 1.92 ns in the planned run but 5.59 in the interaction run | Would make the second H5 knee look solid when it is not | `e2a_repeat.plan`: four allocations in one run give 5.71-6.08 ns at N = 1536 and 32.4-48.8 at N = 6144. Reported as a negative result (report 3.3); H5 and H6 hold for the planned run only |
 | B3-3 | `process.py` read every CSV in a raw folder as timing data; the new `h8_maxalloc.csv` has another header | Crash with `KeyError: 'kernel'` on the laptop; nothing written (failed safe) | Files are now checked by header: h8_maxalloc.csv is read by the H8 step, any other unknown header stops with an error. `tests/test_process.sh` checks both with a fixture, and that processed files reproduce byte for byte |
 | B3-4 | `test_process.sh` compared the committed `data/processed/` folder with a fresh one by `diff -r`, which also compared the tracked `.gitkeep` placeholder that `process.py` does not make | On the laptop the check failed although all 13 processed CSVs matched their expected sha256 (a false alarm, never a false pass); found because the remote session stopped on it instead of committing | `diff -r -x .gitkeep`; in the container the same test (without a `.gitkeep`) had passed, which is why it was missed |
 
@@ -260,19 +344,14 @@ unflagged repetitions moved under 5% (33 points); the 5 untestable or
 moved points of the main and H1 runs were rerun with their partners, and 6
 of 9 matched within 5% (the extension run's own 17 untestable points were
 not rerun: closing audit A-1). The 3 that changed do not change any verdict
-(report 4.8). The extra run started at 27/19/24% load (right after the test
+(report 1.2). The extra run started at 27/19/24% load (right after the test
 runs) and has 98% of rows flagged; that is recorded, not hidden.
 
-### Where the AI was wrong
+#### Where the AI was wrong
 
-| # | Claim | What the evidence showed | Correction |
-| --- | --- | --- | --- |
-| W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
-| W2 | Large pages failed because of Hector's open apps, so he should close them before rerunning | He had no extra apps open; the ~300 processes are Windows and HP services. The cause is fragmentation over time plus a runner that allocated per group | Stopped asking for it. The runner now allocates once per sweep (B1-6) |
-| W3 | `fma_tp` has "10 independent 256-bit accumulators ... so one thread can saturate the FMA units" (kernels.h) | The compiler merged the 10 identical chains into one; the claim was about the source, not the code that ran. Found from the Batch 2 data and disassembly | B1-11: distinct starting values, and a test on the generated code |
-| W4 | H12's metric I = S_4k / S_ctrl would show SMT x translation interference, with caches held equal by the packed control (HYPOTHESES.md, written by the AI) | At N = 512 the control itself slows 2.79x with a sibling (two packed 32 KiB sets overflow the 48 KiB L1d), so I = 0.63 although translation cost did not change at all (Delta 1.91 alone, 1.92 with the sibling). A ratio of ratios is misleading when the baselines move differently | H12 is reported falsified as frozen. The report adds the additive measure (Delta with and without the co-runner) and explains why it is the right one |
+Moved to "AI errors caught and retracted" at the top of this note (W1-W4).
 
-### Large pages after the grant (first attempt, 2026-12-11)
+#### Large pages after the grant (first attempt, 2026-12-11)
 
 The capture after the grant, the restart and closing apps had the privilege
 enabled, but the one-page smoke test failed with
@@ -295,7 +374,7 @@ to record free memory at its start.
 Not yet checked on the real machine: the changed power-plan, WSL,
 VBS-registry and memory sections, and `grant_lock_pages`.
 
-## Closing audit (2026-12-11)
+### Closing audit (2026-12-11)
 
 Hector asked for an audit of the hypotheses, the tests and the analysis
 ("whether anything was missed or any bugs or errors in analysis"). Method:
@@ -311,7 +390,7 @@ failures), and `tests/test_chase.c` (36/36) and `tests/test_process.sh`
 
 | # | Finding | Fix |
 | --- | --- | --- |
-| A-1 | Report 4.8 and this log said every point that rule 9 could not test was rerun. In fact the extension run (H7 extension, allocation repeats, rule 9 reruns) has 17 of 39 points with fewer than 3 unflagged repetitions, and they were not rerun. | Report 4.8 now states this and bounds it: the largest flag effect on any testable point is 7.5%, while the H7 knee is a 140% step and the 4.3 discrepancy is 3x (also seen in a tested point). No verdict changes. |
+| A-1 | Report 1.2 and this log said every point that rule 9 could not test was rerun. In fact the extension run (H7 extension, allocation repeats, rule 9 reruns) has 17 of 39 points with fewer than 3 unflagged repetitions, and they were not rerun. | Report 1.2 now states this and bounds it: the largest flag effect on any testable point is 7.5%, while the H7 knee is a 140% step and the 4.3 discrepancy is 3x (also seen in a tested point). No verdict changes. |
 | A-2 | "269 of 1056 in the main run" counted the warm-up rows and the excluded pre-fix H1 rows. The figure was not in any processed CSV. | Replaced by 217 of the 935 timed repetitions, the sum of `n_busy_flagged` in `rule9_busy.csv`. |
 | A-3 | H1 other-core: "the small rest is the two-core turbo drop" overstated it. The clock drop explains about a third of the 3.6%, and the remaining 2% is under the rule 8 threshold. | Reworded with the numbers. |
 | A-4 | Not an error: the cycle counts assumed a 2.0 GHz TSC. | The TSC rate measured against QPC on this laptop (1.997 GHz, A3 run log) is now cited, so the 3.59 GHz clock is a measured figure. |
@@ -328,7 +407,7 @@ requirement and rubric item is quoted with its evidence in
 `reports/REQUIREMENTS_AUDIT.md`. All are answered. Counters cover a
 subset of runs (partial, stated). Nothing is off-target.
 
-### Follow-up: H13 counters (2026-12-11, during the A4 work)
+#### Follow-up: H13 counters (2026-12-11, during the A4 work)
 
 Hector asked for one bundled elevated step for the counters still
 missing. `scripts/run_vtune.sh --only H13` (called by
@@ -355,7 +434,7 @@ totals would mix the two.
 | H13-1 | The counter run did not reproduce the main run's sibling slowdown: the victim's accesses took 20.2-39.6 ns with a sibling, faster than alone (45.0). That run had the least free memory (386 MiB) and every timed repetition busy-flagged. | H13's verdict stays on the main run. The report presents the counters as describing their own run, and draws only what holds within it: walk length is the same in every placement (42.9-45.2 cycles), and time per access follows L3 misses per load (0.178 alone, 0.273 other core, 0.005 sibling), not walks. |
 | H13-2 | An interrupted first attempt (Ctrl-C) may have left a partial `vt_` folder on the laptop with no `result` line. | Not copied; only the complete run (`result: 3 collected, 0 failed`) is used. |
 
-### Final review pass (2026-12-11, after the counters)
+#### Final review pass (2026-12-11, after the counters)
 
 Every decimal number in the report prose was traced to `data/processed/`
 again, with a script that looks for each value, to its printed precision,
