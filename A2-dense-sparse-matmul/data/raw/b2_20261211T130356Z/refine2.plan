@@ -1,0 +1,11 @@
+# Gate G2-1: refinement lines added by the rerun (rule R5 on the merged medians)
+E3R gemm_simd 4 2048 2048 64 0.232999 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.232999 uniform
+E3R gemm_simd 4 2048 2048 64 0.271442 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.271442 uniform
+E3R gemm_simd 4 2048 2048 64 0.316228 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.316228 uniform
+E3R gemm_simd 4 2048 2048 64 0.368403 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.368403 uniform
+E3R gemm_simd 4 2048 2048 64 0.429187 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.429187 uniform

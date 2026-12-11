@@ -1,0 +1,45 @@
+# Gate G2-1 rerun: points of main/refine with every repetition busy-flagged
+E3 gemm_simd 1 2048 2048 64 0.001 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.001 uniform
+E3 gemm_simd 1 2048 2048 64 0.02 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.02 uniform
+E3 gemm_simd 1 2048 2048 64 0.2 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.2 uniform
+E3 gemm_simd 1 2048 2048 64 0.5 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.5 uniform
+E3 gemm_simd 4 2048 2048 64 0.001 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.001 uniform
+E3 gemm_simd 4 2048 2048 64 0.02 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.02 uniform
+E3 gemm_simd 4 2048 2048 64 0.2 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.2 uniform
+E3 gemm_simd 4 2048 2048 64 0.5 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.5 uniform
+E3 gemm_simd 1 2048 2048 512 0.2 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.2 uniform
+E3 gemm_simd 4 2048 2048 512 0.2 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.2 uniform
+E8 convert 1 2048 2048 64 0.001 uniform
+E3 gemm_simd 4 4096 4096 512 0.001 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.001 uniform
+E8 convert 1 4096 4096 512 0.001 uniform
+E8 convert 1 2048 2048 64 0.02 uniform
+E8 convert 1 2048 2048 64 0.2 uniform
+E8 convert 1 2048 2048 64 0.5 uniform
+E3 gemm_simd 4 4096 4096 512 1 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 1 uniform
+E8 convert 1 4096 4096 512 1 uniform
+E4 spmm_simd16 4 2048 2048 512 0.5 banded
+E4 spmm_simd16 4 2048 2048 512 0.2 powerlaw
+E5 spmm_simd16 1 64 64 64 0.01 uniform
+E5 spmm_simd16 4 64 64 64 0.01 uniform
+E5 spmm_simd16 1 128 128 128 0.01 uniform
+E5 spmm_simd16 4 128 128 128 0.01 uniform
+E5 spmm_simd16 1 256 256 256 0.01 uniform
+E5 spmm_simd16 4 256 256 256 0.01 uniform
+E5 spmm_simd16 1 2048 2048 2048 0.01 uniform
+E5 spmm_simd16 4 2048 2048 2048 0.01 uniform
+E6 bw_read 1 128 - - - -
+E6 bw_triad 1 64 - - - -
+E6 bw_read 4 128 - - - -
+E6 bw_triad 4 64 - - - -

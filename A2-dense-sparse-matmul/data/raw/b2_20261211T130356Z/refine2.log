@@ -1,0 +1,10 @@
+group 1/5: gemm_simd m=2048 k=2048 n=64 density=0.316228 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 2/5: gemm_simd m=2048 k=2048 n=64 density=0.232999 uniform, 2 point(s)
+group 3/5: gemm_simd m=2048 k=2048 n=64 density=0.271442 uniform, 2 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 4/5: gemm_simd m=2048 k=2048 n=64 density=0.368403 uniform, 2 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 5/5: gemm_simd m=2048 k=2048 n=64 density=0.429187 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+a2bench: done

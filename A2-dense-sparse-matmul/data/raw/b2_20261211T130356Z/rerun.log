@@ -1,0 +1,22 @@
+group 1/15: spmm_simd16 m=64 k=64 n=64 density=0.01 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 2/15: spmm_simd16 m=2048 k=2048 n=2048 density=0.01 uniform, 2 point(s)
+group 3/15: gemm_simd m=4096 k=4096 n=512 density=1 uniform, 3 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 4/15: gemm_simd m=2048 k=2048 n=64 density=0.5 uniform, 5 point(s)
+group 5/15: spmm_simd16 m=128 k=128 n=128 density=0.01 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 6/15: spmm_simd16 m=256 k=256 n=256 density=0.01 uniform, 2 point(s)
+group 7/15: gemm_simd m=2048 k=2048 n=512 density=0.2 uniform, 4 point(s)
+group 8/15: spmm_simd16 m=2048 k=2048 n=512 density=0.2 powerlaw, 1 point(s)
+group 9/15: gemm_simd m=4096 k=4096 n=512 density=0.001 uniform, 3 point(s)
+group 10/15: spmm_simd16 m=2048 k=2048 n=512 density=0.5 banded, 1 point(s)
+group 11/15: gemm_simd m=2048 k=2048 n=64 density=0.02 uniform, 5 point(s)
+  5 point(s) spread > 10%: one more set of 7 repetitions
+group 12/15: gemm_simd m=2048 k=2048 n=64 density=0.2 uniform, 5 point(s)
+group 13/15: gemm_simd m=2048 k=2048 n=64 density=0.001 uniform, 5 point(s)
+  4 point(s) spread > 10%: one more set of 7 repetitions
+group 14/15: bw_read m=128 k=0 n=0 density=0 uniform, 2 point(s)
+group 15/15: bw_triad m=64 k=0 n=0 density=0 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+a2bench: done
