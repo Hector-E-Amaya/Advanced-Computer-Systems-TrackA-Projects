@@ -1,0 +1,9 @@
+hyp,exp,config,place,alone_median_ns,corun_median_ns,S,alone_spread,corun_spread,rule8_threshold,difference_counts,clk_per_ref_alone,clk_per_ref_corun,S_cycles
+H1,H1_fma_tp,none,sibling,1.5114,2.8208,1.8664,0.0459,0.0386,0.1378,yes,1.798,1.749,1.8151
+H1,H1_fma_tp,none,other,1.5114,1.5655,1.0358,0.0459,0.0943,0.2830,no,1.798,1.776,1.0231
+H2,H2_fma_lat,none,sibling,1.3414,1.1022,0.8217,0.0603,0.1126,0.3378,no,1.834,1.835,0.8223
+H2,H2_fma_lat,none,other,1.3414,1.3553,1.0104,0.0603,0.0114,0.1809,no,1.834,1.821,1.0034
+H3,H3_chase_dram_64M,2m:packed,sibling,90.6740,92.7963,1.0234,0.0211,0.0310,0.0930,no,1.740,1.740,1.0232
+H3,H3_chase_dram_64M,2m:packed,other,90.6740,92.6424,1.0217,0.0211,0.0277,0.0831,no,1.740,1.737,1.0201
+H4,H4_stream_64M,4k,sibling,3.1221,6.8534,2.1951,0.1126,0.1390,0.4170,yes,1.835,1.827,2.1858
+H4,H4_stream_64M,4k,other,3.1221,5.3996,1.7295,0.1126,0.0879,0.3378,yes,1.835,1.797,1.6942

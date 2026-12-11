@@ -1,0 +1,4 @@
+mode,size_mib,result,avail_mib_before,source,detail
+single,2,PASS,1885,"VirtualAlloc(MEM_LARGE_PAGES)",verified 2097152 bytes
+single,4,FAIL,1887,"VirtualAlloc(MEM_LARGE_PAGES)","ALLOC_FAILED VirtualAlloc(MEM_LARGE_PAGES) (GetLastError=1450)"
+chunks,2,PASS,1887,"VirtualAlloc(MEM_LARGE_PAGES)","1 separate 2 MiB pages held; stopped: ALLOC_FAILED VirtualAlloc(MEM_LARGE_PAGES) (GetLastError=1450)"

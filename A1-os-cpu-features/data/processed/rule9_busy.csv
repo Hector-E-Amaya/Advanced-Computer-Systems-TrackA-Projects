@@ -1,0 +1,128 @@
+file,exp,config,n,place,reps,n_busy_flagged,median_all,median_unflagged,median_flagged,unflagged_vs_all,status
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n16,2m:packed,16,alone,11,1,1.3628,1.3622,1.3893,-0.0005,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n16,2m:page,16,alone,11,0,1.3625,1.3625,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n24,2m:packed,24,alone,11,4,1.3625,1.3625,1.3625,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n24,2m:page,24,alone,11,1,1.3612,1.3612,1.3631,-0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n32,2m:packed,32,alone,11,0,1.3620,1.3620,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n32,2m:page,32,alone,11,2,1.3626,1.3626,1.3728,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n48,2m:packed,48,alone,11,1,1.3618,1.3617,1.4106,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n48,2m:page,48,alone,11,1,3.2713,3.2710,3.3081,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n64,2m:packed,64,alone,11,2,1.3617,1.3614,1.3639,-0.0002,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n64,2m:page,64,alone,11,1,3.2688,3.2685,3.2863,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n8,2m:packed,8,alone,11,2,1.3629,1.3616,1.3803,-0.0009,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_2m_n8,2m:page,8,alone,11,1,1.3621,1.3621,1.3854,-0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n1024,2m:packed,1024,alone,11,2,3.8147,3.8142,3.8547,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n1024,4k:page,1024,alone,11,5,5.7331,5.7227,5.8110,-0.0018,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n128,2m:packed,128,alone,11,0,1.3618,1.3618,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n128,4k:page,128,alone,11,1,3.2659,3.2655,3.2835,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n1536,2m:packed,1536,alone,11,1,3.8133,3.8116,3.8217,-0.0004,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n1536,4k:page,1536,alone,11,3,5.7368,5.7365,5.7733,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n16,2m:packed,16,alone,11,6,1.3664,1.3614,1.3850,-0.0037,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n16,4k:page,16,alone,11,6,1.3648,1.3611,1.6447,-0.0027,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n192,2m:packed,192,alone,11,1,1.3631,1.3631,1.3630,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n192,4k:page,192,alone,11,1,3.2700,3.2701,3.2700,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n2048,2m:packed,2048,alone,11,0,3.8144,3.8144,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n2048,4k:page,2048,alone,11,4,15.4598,15.4598,15.4898,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n24,2m:packed,24,alone,11,0,1.3625,1.3625,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n24,4k:page,24,alone,11,0,1.3629,1.3629,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n256,2m:packed,256,alone,11,9,1.5239,1.3735,1.5630,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n256,4k:page,256,alone,11,5,3.3366,3.2818,3.5260,-0.0164,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n3072,2m:packed,3072,alone,11,2,3.8130,3.8142,3.8121,0.0003,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n3072,4k:page,3072,alone,11,0,21.9544,21.9544,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n32,2m:packed,32,alone,11,2,1.3613,1.3610,1.3628,-0.0003,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n32,4k:page,32,alone,11,0,1.3621,1.3621,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n384,2m:packed,384,alone,11,1,1.3630,1.3628,1.3757,-0.0002,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n384,4k:page,384,alone,11,3,3.2712,3.2698,3.2772,-0.0004,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n4096,2m:packed,4096,alone,11,2,3.8183,3.8181,3.8551,-0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n4096,4k:page,4096,alone,11,2,27.4749,27.4400,28.9017,-0.0013,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n48,2m:packed,48,alone,11,0,1.3615,1.3615,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n48,4k:page,48,alone,11,0,1.3627,1.3627,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n512,2m:packed,512,alone,11,7,1.4736,1.3638,1.7092,-0.0745,moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n512,4k:page,512,alone,11,9,3.4589,3.2998,3.4753,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n6144,2m:packed,6144,alone,11,3,3.8158,3.8152,3.8407,-0.0002,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n6144,4k:page,6144,alone,11,0,36.0115,36.0115,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n64,2m:packed,64,alone,11,1,1.3624,1.3626,1.3624,0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n64,4k:page,64,alone,11,1,1.3623,1.3621,1.3919,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n768,2m:packed,768,alone,11,1,1.3704,1.3701,1.3810,-0.0002,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n768,4k:page,768,alone,11,3,3.2880,3.2846,3.3194,-0.0011,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n8,2m:packed,8,alone,11,9,1.3734,1.3637,1.3738,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n8,4k:page,8,alone,11,6,1.3687,1.3649,1.3902,-0.0028,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n8192,2m:packed,8192,alone,11,2,3.8175,3.8167,3.8743,-0.0002,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n8192,4k:page,8192,alone,11,2,59.4674,59.3638,64.9122,-0.0017,not moved
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n96,2m:packed,96,alone,11,2,1.3619,1.3618,1.3631,-0.0001,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,E2a_4k_n96,4k:page,96,alone,11,4,3.2700,3.2689,3.2771,-0.0003,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_128M,2m:packed,2097152,alone,11,7,95.7396,93.9472,97.6692,-0.0187,not moved
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_128M,4k:packed,2097152,alone,11,7,104.9673,102.5124,107.5879,-0.0234,not moved
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_64K,2m:packed,1024,alone,11,3,3.8042,3.8007,4.1430,-0.0009,not moved
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_64K,4k:packed,1024,alone,11,4,3.8018,3.7983,4.1852,-0.0009,not moved
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_64M,2m:packed,1048576,alone,11,5,91.1342,90.7398,93.2039,-0.0043,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/e2b_ws.csv,E2b_64M,4k:packed,1048576,alone,11,4,98.4803,98.2623,104.5843,-0.0022,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,2m:packed,1536,alone,11,1,3.8148,3.8140,4.7675,-0.0002,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,2m:packed,1536,other,11,1,3.8314,3.8289,4.7459,-0.0007,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,2m:packed,1536,sibling,11,2,3.8179,3.8160,3.9041,-0.0005,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,4k:page,1536,alone,11,2,9.4059,9.3958,10.0512,-0.0011,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,4k:page,1536,other,11,3,9.5164,9.4953,9.8425,-0.0022,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n1536,4k:page,1536,sibling,11,1,21.6232,21.6079,24.5163,-0.0007,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,2m:packed,512,alone,11,2,1.3636,1.3632,1.4195,-0.0002,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,2m:packed,512,other,11,2,1.3701,1.3696,1.5314,-0.0004,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,2m:packed,512,sibling,11,1,3.8071,3.8068,4.0963,-0.0001,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,4k:page,512,alone,11,2,3.2766,3.2760,3.5427,-0.0002,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,4k:page,512,other,11,3,3.2889,3.2858,3.6581,-0.0010,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n512,4k:page,512,sibling,11,2,5.7224,5.7211,6.1869,-0.0002,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,2m:packed,6144,alone,11,3,3.8161,3.8139,3.8293,-0.0006,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,2m:packed,6144,other,11,1,3.8332,3.8322,4.3786,-0.0003,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,2m:packed,6144,sibling,11,1,3.8203,3.8198,5.6686,-0.0001,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,4k:page,6144,alone,11,1,44.5072,44.4779,54.4685,-0.0007,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,4k:page,6144,other,11,3,86.5911,86.5325,88.5283,-0.0007,not moved
+data/raw/b2_20261211T112129Z/interaction.csv,I_n6144,4k:page,6144,sibling,11,0,90.4749,90.4749,,0.0000,no flagged reps
+data/raw/b2_20261211T112129Z/m1_smt.csv,H2_fma_lat,none,0,alone,11,1,1.3414,1.3408,1.4148,-0.0004,not moved
+data/raw/b2_20261211T112129Z/m1_smt.csv,H2_fma_lat,none,0,other,11,2,1.3553,1.3549,1.3591,-0.0003,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/m1_smt.csv,H2_fma_lat,none,0,sibling,11,3,1.1022,1.1012,1.1989,-0.0009,not moved
+data/raw/b2_20261211T112129Z/m1_smt.csv,H3_chase_dram_64M,2m:packed,1048576,alone,11,4,90.6740,90.6740,90.7541,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/m1_smt.csv,H3_chase_dram_64M,2m:packed,1048576,other,11,6,92.6424,92.6424,92.7392,0.0000,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/m1_smt.csv,H3_chase_dram_64M,2m:packed,1048576,sibling,11,2,92.7963,92.7079,93.4330,-0.0010,cannot move (spread < 5%)
+data/raw/b2_20261211T112129Z/m1_smt.csv,H4_stream_64M,4k,0,alone,11,6,3.1221,3.0750,3.2989,-0.0151,not moved
+data/raw/b2_20261211T112129Z/m1_smt.csv,H4_stream_64M,4k,0,other,11,6,5.3996,5.3985,5.6462,-0.0002,not moved
+data/raw/b2_20261211T112129Z/m1_smt.csv,H4_stream_64M,4k,0,sibling,11,4,6.8534,6.7521,7.4575,-0.0148,not moved
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,H1_fma_tp,none,0,alone,11,7,1.5114,1.4923,1.5116,-0.0126,cannot move (spread < 5%)
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,H1_fma_tp,none,0,other,11,10,1.5655,1.5029,1.5677,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,H1_fma_tp,none,0,sibling,11,10,2.8208,2.7949,2.8233,-0.0092,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n16,2m:packed,16,alone,11,11,1.3772,,1.3772,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n16,2m:page,16,alone,11,11,1.3758,,1.3758,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n24,2m:packed,24,alone,11,11,1.3756,,1.3756,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n24,2m:page,24,alone,11,11,1.3791,,1.3791,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n32,2m:packed,32,alone,11,11,1.3769,,1.3769,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n32,2m:page,32,alone,11,11,1.3834,,1.3834,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n48,2m:packed,48,alone,11,9,1.3760,1.3639,1.3790,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n48,2m:page,48,alone,11,8,3.3139,3.2737,3.3982,-0.0121,not moved
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n64,2m:packed,64,alone,11,11,1.3784,,1.3784,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n64,2m:page,64,alone,11,11,3.3062,,3.3062,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n8,2m:packed,8,alone,11,10,1.3781,1.3611,1.3782,-0.0124,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n8,2m:page,8,alone,11,9,1.3802,1.3632,1.3830,-0.0123,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n96,2m:packed,96,alone,11,11,1.3786,,1.3786,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_2m_ext.csv,E2a2x_2m_n96,2m:page,96,alone,11,11,3.2973,,3.2973,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_a,2m:packed,1536,alone,11,11,3.8811,,3.8811,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_a,4k:page,1536,alone,11,11,9.8216,,9.8216,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_b,2m:packed,1536,alone,11,9,3.8483,3.8132,3.8521,-0.0091,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_b,4k:page,1536,alone,11,10,9.9269,9.7548,9.9276,-0.0173,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_c,2m:packed,1536,alone,11,11,3.8676,,3.8676,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_c,4k:page,1536,alone,11,11,9.5756,,9.5756,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_d,2m:packed,1536,alone,11,11,3.8545,,3.8545,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n1536_d,4k:page,1536,alone,11,11,9.8354,,9.8354,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_a,2m:packed,6144,alone,11,11,3.8574,,3.8574,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_a,4k:page,6144,alone,11,11,36.2815,,36.2815,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_b,2m:packed,6144,alone,11,11,3.8566,,3.8566,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_b,4k:page,6144,alone,11,11,47.8030,,47.8030,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_c,2m:packed,6144,alone,11,10,3.8677,3.8212,3.8679,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_c,4k:page,6144,alone,11,11,49.1002,,49.1002,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_d,2m:packed,6144,alone,11,11,3.8541,,3.8541,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/e2a_repeat.csv,Rep_E2a_4k_n6144_d,4k:page,6144,alone,11,11,52.6086,,52.6086,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n256,2m:packed,256,alone,11,11,1.3789,,1.3789,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n256,4k:page,256,alone,11,11,3.3070,,3.3070,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n512,2m:packed,512,alone,11,11,1.3783,,1.3783,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n512,4k:page,512,alone,11,10,3.3129,3.2696,3.3133,-0.0131,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n8,2m:packed,8,alone,11,11,1.3822,,1.3822,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_E2a_4k_n8,4k:page,8,alone,11,11,1.3786,,1.3786,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_H1_fma_tp,none,0,alone,11,11,1.5243,,1.5243,,rerun (fewer than 3 unflagged reps)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_H1_fma_tp,none,0,other,11,11,1.6658,,1.6658,,cannot move (spread < 5%)
+data/raw/b2_20261211T115059Z/rule9_rerun.csv,R9_H1_fma_tp,none,0,sibling,11,11,2.7910,,2.7910,,rerun (fewer than 3 unflagged reps)

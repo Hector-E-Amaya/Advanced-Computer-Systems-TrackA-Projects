@@ -1,0 +1,10 @@
+original_file,rerun_file,exp,config,n,place,original_median,rerun_median,rerun_vs_original,rerun_n_busy_flagged,status
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n256,2m:packed,256,alone,1.5239,1.3789,-0.0951,11,changed
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n256,4k:page,256,alone,3.3366,3.3070,-0.0089,11,same within 5%
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n512,2m:packed,512,alone,1.4736,1.3783,-0.0647,11,changed
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n512,4k:page,512,alone,3.4589,3.3129,-0.0422,10,same within 5%
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n8,2m:packed,8,alone,1.3734,1.3822,0.0064,11,same within 5%
+data/raw/b2_20261211T112129Z/e2a_tlb.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,E2a_4k_n8,4k:page,8,alone,1.3687,1.3786,0.0072,11,same within 5%
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,H1_fma_tp,none,0,alone,1.5114,1.5243,0.0085,11,same within 5%
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,H1_fma_tp,none,0,other,1.5655,1.6658,0.0641,11,changed
+data/raw/b2_20261211T114509Z/m1_h1_rerun.csv,data/raw/b2_20261211T115059Z/rule9_rerun.csv,H1_fma_tp,none,0,sibling,2.8208,2.7910,-0.0106,11,same within 5%

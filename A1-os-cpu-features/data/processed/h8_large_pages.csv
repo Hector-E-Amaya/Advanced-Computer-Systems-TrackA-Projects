@@ -1,0 +1,7 @@
+file,what,detail
+data/raw/b2_20261211T112129Z/meta.txt,holder at boot (one section),OK Global\A1LargePagePool holding 256 MiB of 2 MiB pages uptime_s=18
+data/raw/b2_20261211T114509Z/meta.txt,holder at boot (one section),OK Global\A1LargePagePool holding 256 MiB of 2 MiB pages uptime_s=18
+data/raw/b2_20261211T115059Z/meta.txt,holder at boot (one section),OK Global\A1LargePagePool holding 256 MiB of 2 MiB pages uptime_s=18
+data/raw/b2_20261211T115059Z/h8_maxalloc.csv,single 2 MiB PASS,avail 1885 MiB; verified 2097152 bytes
+data/raw/b2_20261211T115059Z/h8_maxalloc.csv,single 4 MiB FAIL,avail 1887 MiB; ALLOC_FAILED VirtualAlloc(MEM_LARGE_PAGES) (GetLastError=1450)
+data/raw/b2_20261211T115059Z/h8_maxalloc.csv,chunks 2 MiB PASS,avail 1887 MiB; 1 separate 2 MiB pages held; stopped: ALLOC_FAILED VirtualAlloc(MEM_LARGE_PAGES) (GetLastError=1450)

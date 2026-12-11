@@ -1,0 +1,14 @@
+hyp,measured,prediction,falsified_if,verdict
+H1,S_sibling=1.866 S_other=1.036,"sibling 1.7-2.1, other <= 1.15",sibling < 1.5 or other > 1.15,confirmed
+H2,S_sibling=0.822 S_other=1.010,sibling <= 1.10,sibling > 1.20,confirmed
+H3,S_sibling=1.023 S_other=1.022,both <= 1.15,either > 1.30,confirmed
+H4,S_sibling=2.195 S_other=1.729 differ=0.269,"both >= 1.30, within 10% of each other","both < 1.15, or differ by > 10%",falsified
+H5,"knees (64,96] step 1.91 ns; (1536,2048] step 9.72 ns; Delta 0 below N=48: yes","knees in [48,96] and [1536,3072] only; Delta ~0 below first","a knee missing, a knee elsewhere, or Delta != 0 below first",confirmed
+H6,step2/step1 = 9.72/1.91 = 5.09,>= 3,< 2,confirmed
+H7,"series 2m_ext: knees (32,48] step 1.93 ns; Delta 0 below N=24: yes","knee in [24,48], Delta ~0 below 24","no knee in [24,48], or Delta != 0 below 24",confirmed
+H8,holder: OK Global\A1LargePagePool holding 256 MiB of 2 MiB pages uptime_s=18; late (pool off): single 2 MiB PASS (avail 1885 MiB); single 4 MiB FAIL (avail 1887 MiB); chunks 2 MiB PASS (avail 1887 MiB),">= 256 MiB in one buffer right after boot; 1450 later, well before free memory runs out",< 64 MiB right after a fresh boot,inconclusive (256 MiB at 18 s uptime; AI-USE B1-7 records a 64 MiB refusal at 4 min)
+H9,B(64K)=0.999 B(64M)=1.081 B(128M)=1.096,B(64K) 0.95-1.05; B >= 1.20 at 64M and 128M,"B(64K) outside 0.95-1.05, or B(128M) < 1.10",falsified
+H10,"walks/load N=512,1024,1536: 0.0000,0.0000,0.0033; N=8192: 0.5800",between knees < 0.1; N=8192 >= 0.5,"between >= 0.1, or N=8192 < 0.5",confirmed
+H11,I_sibling=2.297 I_other=1.007,"I_sibling >= 1.20, I_other 0.95-1.05","I_sibling < 1.10, or I_other outside 0.95-1.05",confirmed
+H12,I_sibling=0.626,0.95-1.05,outside 0.95-1.05,falsified
+H13,I_sibling=2.031,<= 1.10,> 1.20,falsified

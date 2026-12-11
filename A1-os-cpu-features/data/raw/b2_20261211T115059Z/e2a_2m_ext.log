@@ -1,0 +1,22 @@
+a1bench: pool 194 MiB of verified 2 MiB pages (free before: 1781 MiB; from shared pool Global\A1LargePagePool (256 MiB))
+a1bench: group 1/7: E2a2x_2m_n64
+a1bench: E2a2x_2m_n64 2m:page work=74149972 per rep
+a1bench: E2a2x_2m_n64 2m:packed work=199131065 per rep
+a1bench: group 2/7: E2a2x_2m_n8
+a1bench: E2a2x_2m_n8 2m:page work=181052078 per rep
+a1bench: E2a2x_2m_n8 2m:packed work=181063998 per rep
+a1bench: group 3/7: E2a2x_2m_n32
+a1bench: E2a2x_2m_n32 2m:page work=199180542 per rep
+a1bench: E2a2x_2m_n32 2m:packed work=202981990 per rep
+a1bench: group 4/7: E2a2x_2m_n16
+a1bench: E2a2x_2m_n16 2m:page work=202996974 per rep
+a1bench: E2a2x_2m_n16 2m:packed work=202996974 per rep
+a1bench: group 5/7: E2a2x_2m_n96
+a1bench: E2a2x_2m_n96 2m:page work=83182094 per rep
+a1bench: E2a2x_2m_n96 2m:packed work=197727927 per rep
+a1bench: group 6/7: E2a2x_2m_n48
+a1bench: E2a2x_2m_n48 2m:page work=75352789 per rep
+a1bench: E2a2x_2m_n48 2m:packed work=181052078 per rep
+a1bench: group 7/7: E2a2x_2m_n24
+a1bench: E2a2x_2m_n24 2m:page work=200232999 per rep
+a1bench: E2a2x_2m_n24 2m:packed work=203011960 per rep

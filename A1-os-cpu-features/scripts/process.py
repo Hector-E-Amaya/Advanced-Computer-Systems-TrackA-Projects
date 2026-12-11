@@ -6,8 +6,7 @@ Usage: python scripts/process.py [A1_DIR]   (default: the folder above scripts/)
 Reads data/raw/b2_*/ (a1bench sweeps) and data/raw/vt_*/ (VTune reports),
 writes data/processed/*.csv. Standard library only, no randomness, fixed
 number formats and sorted output, so the same raw data always gives the
-same bytes (HYPOTHESES.md rule 11; tests/run_tests.sh does not cover this,
-scripts/check_processed.sh does).
+same bytes (HYPOTHESES.md rule 11; tests/test_process.sh checks it).
 
 Rules applied (HYPOTHESES.md):
   rule 2  warm-up rows are dropped; the median of the 11 timed repetitions is
@@ -32,6 +31,9 @@ A1 = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else \
 RAW = os.path.join(A1, "data", "raw")
 OUT = os.path.join(A1, "data", "processed")
 
+TIMING_HEADER = ("exp,kernel,config,n,data_bytes,place,vcpu,ccpu,rep,warmup,pos,accesses,unit,ticks,"
+                 "tick_hz,ns,ns_per_access,min_time_ok,migrated,co_migrated,overlap_ok,co_accesses,"
+                 "co_rate_per_s,max_other_busy,busy_cpu,busy_flag,avail_mib,seed").split(",")
 MIN_EFFECT = 0.05   # rule 8
 SPREAD_MULT = 3.0   # rule 8
 
@@ -63,7 +65,14 @@ def load_b2():
     for d in runs:
         for path in sorted(glob.glob(os.path.join(d, "*.csv"))):
             with open(path, newline="") as fh:
-                for r in csv.DictReader(fh):
+                rd = csv.DictReader(fh)
+                if rd.fieldnames != TIMING_HEADER:
+                    # not an a1bench timing file (h8_maxalloc.csv is read by the H8 step);
+                    # B3-3: reading it as timing data crashed with KeyError 'kernel'
+                    if os.path.basename(path) != "h8_maxalloc.csv":
+                        raise SystemExit(f"process.py: {rel(path)}: unknown CSV header")
+                    continue
+                for r in rd:
                     r["_file"] = rel(path)
                     r["_run"] = os.path.basename(d)
                     superseded = (r["kernel"] == "fma_tp" and os.path.basename(path) == "m1_smt.csv"
@@ -212,12 +221,19 @@ def main():
                               "rerun_n_busy_flagged", "status"], r9r)
 
     # allocation repeatability (plans/e2a_repeat.plan, exp prefix Rep_)
+    # Each allocation's Delta, next to the planned E2a run and the interaction run's alone point.
     rep = []
     for k in sorted(pts):
-        if k[1].startswith("Rep_"):
-            p = pts[k]
-            rep.append([k[0], k[1], k[3], k[4], f(p["median"]), f(p["spread"])])
-    write("alloc_repeat.csv", ["file", "exp", "config", "n", "median_ns", "spread"], rep)
+        if k[1].startswith("Rep_") and k[3] == "4k:page":
+            c = find(pts, k[1], "2m:packed", "alone")
+            rep.append([k[0], k[1], k[4], f(pts[k]["median"]), f(pts[k]["spread"]), f(c["median"]),
+                        f(pts[k]["median"] - c["median"])])
+    for exp in ("E2a_4k_n1536", "E2a_4k_n6144", "I_n1536", "I_n6144"):
+        t, c = find(pts, exp, "4k:page", "alone"), find(pts, exp, "2m:packed", "alone")
+        rep.append(["(planned run)", exp, int(exp.split("_n")[1]), f(t["median"]), f(t["spread"]),
+                    f(c["median"]), f(t["median"] - c["median"])])
+    write("alloc_repeat.csv", ["file", "exp", "n", "test_median_ns", "test_spread", "control_median_ns",
+                               "delta_ns"], rep)
 
     # H8: large pages over the session (holder status at boot, maxalloc late in a session)
     h8 = []
@@ -456,6 +472,14 @@ def main():
                          "between knees < 0.1; N=8192 >= 0.5", "between >= 0.1, or N=8192 < 0.5",
                          verdict(max(between) < 0.1 and at8k >= 0.5, max(between) >= 0.1 or at8k < 0.5)])
 
+    boot = [x for x in h8 if x[1].startswith("holder at boot")]
+    late = [x for x in h8 if x[1].startswith("single") or x[1].startswith("chunks")]
+    if boot and late:
+        verdicts.append(["H8", "holder: " + boot[0][2] + "; late (pool off): " +
+                         "; ".join(f"{x[1]} ({x[2].split(';')[0]})" for x in late),
+                         ">= 256 MiB in one buffer right after boot; 1450 later, well before free memory runs out",
+                         "< 64 MiB right after a fresh boot",
+                         "inconclusive (256 MiB at 18 s uptime; AI-USE B1-7 records a 64 MiB refusal at 4 min)"])
     verdicts.sort(key=lambda v: int(v[0][1:]))
     write("verdicts.csv", ["hyp", "measured", "prediction", "falsified_if", "verdict"], verdicts)
     print(f"process.py: {len(rows)} rows from {len(runs)} b2 runs, {len(excluded)} excluded, "

@@ -1,0 +1,4 @@
+pages,last_n_below,first_n_above,step_ns
+4k,64,96,1.9082
+4k,1536,2048,9.7219
+2m_ext,32,48,1.9314

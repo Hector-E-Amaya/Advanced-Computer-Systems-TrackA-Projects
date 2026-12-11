@@ -231,6 +231,36 @@ takes about 1.34 ns per FMA alone and on another core, but 1.10 ns with
 the sibling busy (VTune: same clock in all three). That is about 5 versus
 4 cycles per dependent FMA; H2's analysis has to explain it, not hide it.
 
+### Batch 2 reruns and Batch 3: analysis (2026-12-11)
+
+Hector ran the H1 and R10_fma_tp reruns elevated (`b2_20261211T114509Z`,
+`vt_20261211T114531Z`); every row passed the same gate. After the fix,
+fma_tp alone takes 1.511 ns per 10 FMAs (5.4 cycles; the 2-port floor is
+5) and VTune shows IPC 2.33, against 0.51 for the merged code: the fix
+is confirmed by the counter that first hinted at the bug.
+
+AI wrote `scripts/process.py` (raw -> processed CSVs and verdicts,
+standard library, fixed formats), `scripts/plots.py`, `tests/test_process.sh`,
+three extra plans, and `reports/A1_REPORT.md`. A remote session on the
+laptop (not elevated) ran the extra plans as `b2_20261211T115059Z`.
+Hector was away; he had approved pushes and reruns in advance.
+
+| # | Problem | Effect | Fix and check |
+| --- | --- | --- | --- |
+| B2-1 | Hector's chained command (`run_tests.sh --quick && run_batch2.sh ...`) stopped after "run_tests: 30/30 passed" with no message | Nothing measured, nothing written. Not reproduced: run_tests exits 0 after a full pass (here and on the laptop, `rc=0`), `run_batch2.sh --check` traced line by line passed, and the same command without the test step ran. The cause is unknown | `run_batch2.sh` now has an ERR trap that prints the line and command of any failure, so a stop can never be silent again |
+| B3-1 | Plan gap: the 2 MiB E2a series ended at N = 64, one size after the expected knee (32,48], but rule 7 confirms a knee only if Delta stays up at the next two sizes | H7 could not be decided from the planned run (process.py reports it as inconclusive, not as a fake pass or fail) | Extension plan `e2a_2m_ext.plan`, N = 8 ... 96 in one run: knee (32,48]. The report says the extension decides H7 |
+| B3-2 | Finding, not a bug: the 4 KiB E2a point at N = 1536 measured Delta 1.92 ns in the planned run but 5.59 in the interaction run | Would make the second H5 knee look solid when it is not | `e2a_repeat.plan`: four allocations in one run give 5.71-6.08 ns at N = 1536 and 32.4-48.8 at N = 6144. Reported as a negative result (report 4.3); H5 and H6 hold for the planned run only |
+| B3-3 | `process.py` read every CSV in a raw folder as timing data; the new `h8_maxalloc.csv` has another header | Crash with `KeyError: 'kernel'` on the laptop; nothing written (failed safe) | Files are now checked by header: h8_maxalloc.csv is read by the H8 step, any other unknown header stops with an error. `tests/test_process.sh` checks both with a fixture, and that processed files reproduce byte for byte |
+| B3-4 | `test_process.sh` compared the committed `data/processed/` folder with a fresh one by `diff -r`, which also compared the tracked `.gitkeep` placeholder that `process.py` does not make | On the laptop the check failed although all 13 processed CSVs matched their expected sha256 (a false alarm, never a false pass); found because the remote session stopped on it instead of committing | `diff -r -x .gitkeep`; in the container the same test (without a `.gitkeep`) had passed, which is why it was missed |
+
+Rule 9 result. This laptop's 15-22% idle load flags many repetitions at the
+10% threshold. The decision uses the median: a point with spread under 5%
+cannot be moved by 5% by any subset (60 points); points with at least 3
+unflagged repetitions moved under 5% (33 points); the rest were rerun, and 6
+of 9 matched within 5%. The 3 that changed do not change any verdict
+(report 4.8). The extra run started at 27/19/24% load (right after the test
+runs) and has 98% of rows flagged; that is recorded, not hidden.
+
 ### Where the AI was wrong
 
 | # | Claim | What the evidence showed | Correction |
@@ -238,6 +268,7 @@ the sibling busy (VTune: same clock in all three). That is about 5 versus
 | W1 | Large-page benchmarks "most likely" must run as administrator, because UAC strips "Lock pages in memory" from the non-elevated token (overview, README, `grant_lock_pages.c`) | After the grant and a sign-in, a non-elevated capture showed `lock_memory_privilege_in_token: 1` and `lock_memory_privilege_enabled: 1` | Claim removed from the tool comment, README and overview. Elevation is not required. |
 | W2 | Large pages failed because of Hector's open apps, so he should close them before rerunning | He had no extra apps open; the ~300 processes are Windows and HP services. The cause is fragmentation over time plus a runner that allocated per group | Stopped asking for it. The runner now allocates once per sweep (B1-6) |
 | W3 | `fma_tp` has "10 independent 256-bit accumulators ... so one thread can saturate the FMA units" (kernels.h) | The compiler merged the 10 identical chains into one; the claim was about the source, not the code that ran. Found from the Batch 2 data and disassembly | B1-11: distinct starting values, and a test on the generated code |
+| W4 | H12's metric I = S_4k / S_ctrl would show SMT x translation interference, with caches held equal by the packed control (HYPOTHESES.md, written by the AI) | At N = 512 the control itself slows 2.79x with a sibling (two packed 32 KiB sets overflow the 48 KiB L1d), so I = 0.63 although translation cost did not change at all (Delta 1.91 alone, 1.92 with the sibling). A ratio of ratios is misleading when the baselines move differently | H12 is reported falsified as frozen. The report adds the additive measure (Delta with and without the co-runner) and explains why it is the right one |
 
 ### Large pages after the grant (first attempt, 2026-12-11)
 

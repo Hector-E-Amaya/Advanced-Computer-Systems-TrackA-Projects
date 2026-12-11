@@ -1,0 +1,12 @@
+a1bench: pool 2 MiB of verified 2 MiB pages (free before: 1893 MiB; from shared pool Global\A1LargePagePool (256 MiB))
+a1bench: group 1/4: R9_H1_fma_tp
+a1bench: R9_H1_fma_tp none work=192482677 per rep
+a1bench: group 2/4: R9_E2a_4k_n512
+a1bench: R9_E2a_4k_n512 4k:page work=83150969 per rep
+a1bench: R9_E2a_4k_n512 2m:packed work=197486536 per rep
+a1bench: group 3/4: R9_E2a_4k_n256
+a1bench: R9_E2a_4k_n256 4k:page work=84410203 per rep
+a1bench: R9_E2a_4k_n256 2m:packed work=201968273 per rep
+a1bench: group 4/4: R9_E2a_4k_n8
+a1bench: R9_E2a_4k_n8 4k:page work=199859030 per rep
+a1bench: R9_E2a_4k_n8 2m:packed work=203011960 per rep
