@@ -41,6 +41,11 @@
  * Mutants (compile-time, for the tests): MUTANT_STRIPE_BY_KEY,
  * MUTANT_FIND_UNLOCKED, MUTANT_CHECK_THEN_ACT, MUTANT_COUNT_PLAIN,
  * MUTANT_ERASE_NO_COUNT.
+ * The two race-free mutants (CHECK_THEN_ACT, COUNT_PLAIN) widen their race
+ * window with MUTANT_WINDOW(), a short busy wait, so that another thread
+ * reliably gets in between: without it the window is a few instructions,
+ * and on the laptop the tests did not always hit it (AI-USE T4-4). The
+ * normal build defines no mutant and compiles none of this.
  */
 #ifndef _WIN32
 #define _POSIX_C_SOURCE 200809L
@@ -70,6 +75,14 @@ static inline void lk_x(lk_t *l) { pthread_rwlock_wrlock(l); }
 static inline void lk_xu(lk_t *l) { pthread_rwlock_unlock(l); }
 static inline void lk_s(lk_t *l) { pthread_rwlock_rdlock(l); }
 static inline void lk_su(lk_t *l) { pthread_rwlock_unlock(l); }
+#endif
+
+#if defined(MUTANT_CHECK_THEN_ACT) || defined(MUTANT_COUNT_PLAIN)
+#define MUTANT_WINDOW()                                                                                   \
+    do {                                                                                                  \
+        for (volatile int w_ = 0; w_ < 2000; w_++)                                                        \
+            ;                                                                                             \
+    } while (0)
 #endif
 
 #define LINE 64
@@ -260,8 +273,9 @@ static void count_add(ht *t, stripe *st, long d)
 #ifdef MUTANT_COUNT_PLAIN
     /* wrong: a read and a write, not one atomic add (each access is
      * atomic, so this is not a data race - updates are simply lost) */
-    atomic_store_explicit(t->gcount, atomic_load_explicit(t->gcount, memory_order_relaxed) + (size_t)d,
-                          memory_order_relaxed);
+    size_t old = atomic_load_explicit(t->gcount, memory_order_relaxed);
+    MUTANT_WINDOW();
+    atomic_store_explicit(t->gcount, old + (size_t)d, memory_order_relaxed);
 #else
     atomic_fetch_add_explicit(t->gcount, (size_t)d, memory_order_relaxed);
 #endif
@@ -284,6 +298,7 @@ int ht_insert(ht *t, ht_ctx *c, uint64_t key, uint64_t val)
 #ifdef MUTANT_CHECK_THEN_ACT
     /* wrong: the absence check is not atomic with the link */
     lk_xu(&st->lock);
+    MUTANT_WINDOW();
     lk_x(&st->lock);
 #endif
     node *n = c->free;

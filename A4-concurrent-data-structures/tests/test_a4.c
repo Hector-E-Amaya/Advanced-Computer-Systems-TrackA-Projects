@@ -233,6 +233,7 @@ typedef struct {
     int *net;             /* [MAXT][U]: successful inserts minus erases */
     atomic_int start, bad_value, oom, bad_size;
     atomic_int writers_done;
+    atomic_ullong progress; /* mode 2: writer operations completed */
 } stress;
 
 typedef struct {
@@ -282,6 +283,8 @@ static void worker(void *p)
                 atomic_fetch_add(&s->bad_value, 1);
         }
         }
+        if (s->mode == 2)
+            atomic_fetch_add_explicit(&s->progress, 1, memory_order_relaxed);
     }
     if (s->mode == 2)
         atomic_fetch_add(&s->writers_done, 1);
@@ -317,12 +320,21 @@ static int run_stress(const strat *st, int nthreads, int mode, uint64_t U, uint6
     wa[0].tid = 0;
     if (mode == 2) {
         /* thread 0 reads the size (taking every lock) until the writers,
-         * threads 1..n-1, have all finished */
+         * threads 1..n-1, have all finished. After each read it waits until
+         * some writer has completed an operation: re-taking all the locks
+         * at once can otherwise starve the writers (seen on Windows, whose
+         * SRW locks are not fair: T8 hung once until the timeout, AI-USE
+         * T4-5). Reads and writes still interleave throughout. */
         stress *sp = &s;
         spin_start(sp);
-        while (atomic_load(&sp->writers_done) < nthreads - 1)
+        while (atomic_load(&sp->writers_done) < nthreads - 1) {
+            unsigned long long seen = atomic_load_explicit(&sp->progress, memory_order_relaxed);
             if (ht_size(sp->t) > U)
                 atomic_fetch_add(&sp->bad_size, 1);
+            while (atomic_load_explicit(&sp->progress, memory_order_relaxed) == seen &&
+                   atomic_load(&sp->writers_done) < nthreads - 1)
+                plat_yield();
+        }
     } else
         worker(&wa[0]);
     for (int t = 1; t < nthreads; t++)

@@ -11,8 +11,9 @@
 #   4. the runner's own gate: an a4bench built with a lost-update bug
 #      in the shared count must stop with exit 3 before writing the row
 #   5. make_plans.py: the sweep plan and the R4 rerun plan
-#   6. mutants: each deliberate bug must make test_a4 fail (a hang, cut
-#      by a timeout, also counts: a corrupted chain can loop)
+#   6. mutants: each deliberate bug must make test_a4 fail with a failing
+#      check (exit 1 and a FAIL line); a hang cut by the timeout, or a
+#      crash, does not count as caught
 #   7. Linux only: ThreadSanitizer and Helgrind over the stress tests
 #      (clean), and the two data-race mutants must be reported by each
 # --quick skips 6 and 7. Prints PASS/FAIL per check and
