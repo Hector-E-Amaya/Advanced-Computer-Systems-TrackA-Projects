@@ -98,3 +98,25 @@ None yet.
   This is reported as a result (cuckoo8 does not reliably reach 95% load:
   1 of 7 seeds at N3), not hidden, and R3's wording is recorded here as
   narrower in practice than written.
+- B3-6 rerun (`build_fix_meta.txt`, laptop, commit 0209ff7): Bloom build
+  11-52 ns per key at both sizes (was 23-249), XOR and cuckoo unchanged
+  within their spread. The cuckoo8 N3 seed-5 repetition refused the same
+  32,646 inserts again, as the container predicted. The four files were
+  copied from the laptop as a base64 tar and checked against their
+  sha256 sums before commit.
+
+### Batch 3: analysis and report (2026-12-11)
+
+- `scripts/process.py`, `scripts/plots.py`, `tests/test_process.py`
+  (8 checks: R4 bound, Wilson interval, the Python port of the Bloom
+  model picks the C code's parameters, the R9 and B3-6 replacements, and
+  byte-identical reproduction of `data/processed/`).
+- Report numbers were checked against the processed CSVs before commit.
+  Corrections in that pass: the cuckoo gain at 90% negatives (7-13%,
+  first written 6-11%), the statement that no latency percentile fell
+  under the timer p99 (xor8 at N1 does; it is now named and not
+  interpreted), the description of the Bloom mutant, and the test count.
+- Not expected by the hypotheses, and reported as such: negatives slow
+  Bloom down and speed cuckoo up (branch behaviour, H3); throughput and
+  latency rank xor8 and Bloom 1% in opposite orders (4.2, 4.3); XOR
+  reaches the DRAM line rate at 4 threads (H7).

@@ -124,6 +124,10 @@ for n in $(awk '$2 == "space" && $3 == "cuckoo" && $4 == "8" { print $5 }' "$T/f
 done
 [ -n "$n" ] && [ "$okl" = 0 ]
 expect "cuckoo load is 95% (and 8-bit BPE < 8.43) at every planned size" $?
+"$PY" "$A3/tests/test_process.py" >"$T/pr.out"
+rc=$?
+expect "test_process.py ($(tail -n 1 "$T/pr.out"))" "$rc"
+grep '^FAIL' "$T/pr.out"
 "$PY" "$A3/tests/test_make_plans.py" >"$T/mp.out"
 rc=$?
 expect "test_make_plans.py ($(tail -n 1 "$T/mp.out"))" "$rc"
