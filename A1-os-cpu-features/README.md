@@ -5,7 +5,7 @@ Cover page. The rubric-to-file map is filled in as each deliverable lands.
 | Deliverable | File |
 | --- | --- |
 | Environment (hardware, OS, tools, SMT, power plan) | [env.txt](env.txt) |
-| Hypotheses and falsifiers (committed before measuring) | reports/HYPOTHESES.md (Step 2) |
+| Hypotheses, falsifiers and fixed measurement rules (committed before measuring) | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) |
 | AI-use note | [reports/AI-USE.md](reports/AI-USE.md) |
 | Report | reports/REPORT.md (Batch 5) |
 
