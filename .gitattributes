@@ -1,0 +1,6 @@
+# Store and check out text as LF everywhere, so scripts and CSVs never pick
+# up CRLF on Windows (an ECSE 4320 bug). Binary types are never converted.
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.exe binary
