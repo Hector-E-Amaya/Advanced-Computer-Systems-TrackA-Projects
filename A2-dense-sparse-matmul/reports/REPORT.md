@@ -1,14 +1,47 @@
-# A2: Dense vs. sparse matrix multiplication
+# Project A2: Dense vs. Sparse Matrix Multiplication, Report
 
-ECSE 4320/6320, Track A, project A2. One laptop, Windows 11.
-Every number in this report comes from a file in `data/processed/`, made by
-`scripts/process.py` from `data/raw/`. The file is named next to each table.
-The hypotheses and analysis rules were committed before any measurement,
-in `reports/HYPOTHESES.md` (commit 916fdab), and were not edited afterwards.
-Each verdict below is tested against the falsifier written there.
-"Model" marks every number that is computed rather than measured (rule R9).
+ECSE 4320/6320 Advanced Computer Systems, Track A (190 points). Intel Core
+i3-1125G4 (Tiger Lake, 4 cores / 8 threads, AVX2 + FMA) laptop, Windows 11,
+single-channel DDR4-3200.
 
-## 1. What was studied
+At what density and structure does a CSR sparse x dense multiply (SpMM)
+beat a dense GEMM on this laptop, why there, and when does converting a
+dense matrix to CSR pay for itself? Pre-registered predictions and
+analysis rules: [HYPOTHESES.md](HYPOTHESES.md), committed before any
+measurement (commit 916fdab) and not edited afterwards; each verdict is
+tested against the falsifier written there and scored in section 5.
+Every number below comes from a file in `data/processed/` (also rendered
+in [RESULTS_TABLES.md](RESULTS_TABLES.md)), made by `scripts/process.py`
+from `data/raw/`; the file is named next to each table. "Model" marks
+every number that is computed rather than measured (rule R9). AI-use
+note, including the student's review contributions:
+[AI-USE.md](AI-USE.md). Requirement-by-requirement check against the PDF:
+[REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+
+**Headline.**
+- **Break-even density d\* is about 20% at N = 512** (19.9% at 1 thread,
+  21.0% at 4), 40-43% at N = 64 and 13.5% at 4096 x 4096. It follows
+  d\* = P_s / P_d, the ratio of the two kernels' useful GFLOP/s: sparse
+  does useful work about five times slower than dense does useless work.
+  At 0.1% density SpMM is at least 54x faster.
+- **SIMD is worth 19.8x on dense GEMM**, not 8x: register blocking puts
+  the AVX2 micro-kernel at 79% of the measured 117.3 GFLOP/s peak. On
+  SpMM SIMD is worth 4.3-5.0x.
+- **Roofline:** dense is compute-bound at 71-84% of peak. SpMM reaches
+  only 10-19% of peak and does not speed up as its compulsory intensity
+  rises; it runs at 0.61-0.87x of a model in which every nonzero reads one
+  row of B from L3.
+- **SMT has opposite effects:** dense GEMM loses 14% from 4 to 8
+  threads (busy FMA ports), the SIMD SpMM gains 13-25% (hidden latency).
+- **Conversion to CSR** pays back within 0.61-0.68 multiplies at <= 1%
+  density (1 thread) and never above d\*.
+- **AI-resilience checkpoint:** the AVX2 gather kernel on column-major B,
+  an "optimized" design, is 2.31x slower than plain scalar SpMM on
+  row-major B (section 4.1).
+- **Hypotheses:** 3 confirmed, 8 falsified; only H3 changes with
+  unflagged repetitions, and it is marked load-sensitive (section 5).
+
+## 1. Implementation and correctness (rubric: implementation correctness, 60)
 
 At what density and structure does a CSR sparse x dense multiply (SpMM)
 beat a dense GEMM on this laptop? Why there, in terms of arithmetic
@@ -28,7 +61,31 @@ threads (with SMT); the scalar kernels are compiled with
 the PDF's four cells (scalar, SIMD, threads, SIMD + threads) for both
 families.
 
-## 2. Environment and controls (PDF common requirement 3)
+### 1.1 Correctness checks (PDF common requirement 4)
+
+- Every point is checked against an FP64 reference before it is timed:
+  err/bound <= 1, with bound = gamma(t) x sum |a b| plus the reference's
+  own error. The result buffer is filled with NaN first. A failure stops
+  the run with exit 3. The largest err/bound in the run is 0.99
+  (`checks.csv`); none failed.
+- `tests/test_a2.c` (33 checks): generator statistics, conversion round
+  trips, the check itself (it must reject a perturbed result), every
+  kernel at every thread count, including sizes that are not multiples
+  of the tiles, 0% and 100% density and empty rows, bit-identical results
+  across thread counts, pool pinning and row splits.
+- `tests/run_tests.sh` (20 checks): build with -Werror;
+  the scalar kernels' generated code has no packed float instructions,
+  and an -O3 build without the flags does (negative control); the
+  micro-kernel and peak_fma keep at least 12 independent accumulators;
+  runner errors, CSV invariants and the spread rule; a wrong kernel stops
+  a2bench before any row is written; the plan and processing tests.
+- 4 mutants, each caught (5-19 failing checks each): a wrong CSR row
+  end, a dropped tile remainder, a gap between thread ranges, an
+  unpinned pool.
+- `tests/test_process.py` regenerates every processed file from the raw
+  data and compares the bytes.
+
+## 2. Experimental design and controls (rubric: experimental design, 35)
 
 The source is `env.txt` (commit 916fdab) unless stated otherwise.
 
@@ -62,33 +119,22 @@ The 11 short rows are one point (4 threads, N = 64, dense, d = 42.9%):
 interval (gate finding G2-2, `reports/AI-USE.md`). At 10 MHz the timer
 error is still under 0.01%, so they are kept.
 
-## 3. Results against the hypotheses
+## 3. Break-even, roofline and performance analysis (rubric: break-even and roofline analysis, 45)
 
-Source: `data/processed/verdicts.csv`. "Unflagged" is the verdict from
-unflagged repetitions only (R7).
+Where each part of the rubric item is answered:
 
-| # | Prediction (short) | Measured | Verdict | Unflagged |
-| --- | --- | --- | --- | --- |
-| H1 | peak 95-125 GFLOP/s at 1t, >= 3.2x at 4t, <= 1.10x from 4 to 8t; DRAM read 15-23 / 20-25.6 GB/s; L2 >= 2x DRAM | 117.3, 3.38x, 0.94x; 19.9 / 23.9 GB/s; L2 114.8 GB/s (5.8x) | confirmed | confirmed |
-| H2 | dense: SIMD >= 8x; 1->4t 3.0-4.0x; 4->8t within 10%; combined >= 25x | 19.8x; 3.03x (simd), 3.54x (tiled); 0.86x; 59.8x | falsified (SMT step) | falsified |
-| H3 | sparse: SIMD >= 3x; 1->4t 2.5-4.0x; 4->8t < 15% | 1%: 5.05x, 3.06x/3.41x, 1.13x; 10%: 4.29x, 3.46x/3.45x, 1.25x | falsified (SMT step at 10%) | confirmed: load-sensitive |
-| H4 | d* in 5-25% at N = 512; d*(N=64) > d*(N=512); d*(4096) < d*(2048); >= 10x at 0.1% | 19.9% (1t), 21.0% (4t); 43.2% and 40.1% at N = 64; 13.5% at 4096; min 54x | confirmed | confirmed |
-| H5 | dense time flat across density (<= 10%) | worst series 1.42 (one point, see 4.2); others 1.03-1.14 | falsified | falsified |
-| H6 | banded >= 1.2x uniform at >= 1%; power-law >= 0.85x | banded 0.99x at 50% and 100%; power-law 0.55-0.84x at 5 densities | falsified | falsified |
-| H7 | gemm_simd within 25% for n = 256..4096; naive falls >= 2x from 256 to 1024; SpMM falls >= 1.5x from 512 to 4096 | 0.955; naive 0.93 (no fall); SpMM 3.33x | falsified (naive) | falsified |
-| H8 | dense >= 60% of peak; SpMM (N = 512, <= 10%) <= 25% of peak and 0.5-1.5x the no-reuse model | dense 71-84%; SpMM 10-19% of peak; 0.47-0.87x the model | falsified (0.47 at 0.1%) | falsified |
-| H9 | column-major B: both kernels slower than row-major scalar; gather no faster than scalar_cm | N = 64: 1.32x and 2.31x slower; N = 512: 3.96x and 3.99x; gather 0.57x and 0.99x of scalar_cm's speed | confirmed | confirmed |
-| H10 | width 32 >= 10% faster than 8 at N = 512; widths within 10% at N = 64 | 8/32 time 0.97; range 1.69x at N = 64 | falsified | falsified |
-| H11 | conversion flat within 25% (0.1%-10%); pays back within 1 multiply at <= 1%; never above d* | 0.1%/10% time 0.51; 0.61-0.68 multiplies (1t); never at 50% and 100% | falsified (not flat) | falsified |
+| Rubric ask | Section |
+| --- | --- |
+| Quantitative cross-over | 3.2 (d\* per series with its bracket, the P_s / P_d model), 3.7 (conversion amortization) |
+| Arithmetic intensity and bandwidth | 3.5 (measured roofs, model intensities, the no-reuse model) |
+| Cache explanations | 3.2 (d\* at 4096), 3.3 (structure), 3.4 (working set), 3.5 (cache roofs) |
+| SIMD, threads and SMT, separately | 3.1 |
 
-Of 11 hypotheses, 3 are confirmed and 8 falsified. Only H3 changes with
-unflagged repetitions only; it is marked load-sensitive.
-
-## 4. Analysis
-
-### 4.1 SIMD, threads and SMT, separately (E2; H2, H3)
+### 3.1 SIMD, threads and SMT, separately (E2; H2, H3)
 
 Source: `e2_speedup.csv`, `roofs.csv`, plot `plots/e2_speedup.png`.
+
+![e2_speedup](../plots/e2_speedup.png)
 
 | Dense, 1024^3 | 1t | 2t | 4t | 8t |
 | --- | --- | --- | --- | --- |
@@ -119,12 +165,14 @@ Source: `e2_speedup.csv`, `roofs.csv`, plot `plots/e2_speedup.png`.
   depends on background load and is marked load-sensitive. R7 cannot
   test 8-thread points themselves (no CPU is outside the run).
 
-### 4.2 Break-even density (E3; H4, H5)
+### 3.2 Break-even density (E3; H4, H5)
 
 Source: `e3_breakeven.csv`, plot `plots/e3_breakeven.png`. d* is
 interpolated in log-log between the bracketing measured densities (R6);
 each series crosses once. Densities between the grid points come from the
 pre-registered refinement (R5).
+
+![e3_breakeven](../plots/e3_breakeven.png)
 
 | Series (M = K, N, threads) | d* | Bracket | sparse/dense time at 0.1% | at 100% |
 | --- | --- | --- | --- | --- |
@@ -157,10 +205,12 @@ pre-registered refinement (R5).
   density; they also show that one rerun does not remove every load
   episode on this laptop.
 
-### 4.3 Structure (E4; H6)
+### 3.3 Structure (E4; H6)
 
 Source: `e4_structure.csv`, plot `plots/e4_structure.png`. 2048 x 2048,
 N = 512, 4 threads.
+
+![e4_structure](../plots/e4_structure.png)
 
 - **Banded is 1.25-2.15x faster than uniform at 0.1%-20%.** Neighbouring
   rows of A touch nearly the same rows of B, so B rows are reused from L1
@@ -179,9 +229,11 @@ N = 512, 4 threads.
   power-law slowdown at 0.5% (0.55x) is larger than this, but the 0.72x
   at 100% means the smaller power-law differences are not evidence.
 
-### 4.4 Working set (E5; H7)
+### 3.4 Working set (E5; H7)
 
 Source: `e5_workingset.csv`, plot `plots/e5_workingset.png`.
+
+![e5_workingset](../plots/e5_workingset.png)
 
 - **Blocked dense has no cache knee.** gemm_simd at 1 thread stays at
   95-99 GFLOP/s from n = 256 (0.75 MiB for three matrices) to n = 4096
@@ -198,13 +250,15 @@ Source: `e5_workingset.csv`, plot `plots/e5_workingset.png`.
   each nonzero reads a random row of B. At 4 threads the fall is 13x
   (93.9 to 7.1), so the threads share the same DRAM limit.
 
-### 4.5 Roofline (E6; H1, H8)
+### 3.5 Roofline (E6; H1, H8)
 
 Source: `roofs.csv`, `e6_roofline.csv`, plot `plots/roofline.png`. The
 roofs are measured: peak_fma, and bw_read over 128 MiB (DRAM), 4 MiB (L3)
 and 1 MiB (L2). Intensities are models (R9): compulsory traffic (each
 matrix moved once, C written and read once), and for SpMM also the
 no-reuse model (every nonzero reads a full row of B, 0.5 FLOP/byte).
+
+![roofline](../plots/roofline.png)
 
 | Roof (measured) | 1 thread | 4 threads |
 | --- | --- | --- |
@@ -236,7 +290,7 @@ no-reuse model (every nonzero reads a full row of B, 0.5 FLOP/byte).
   reported, not a kernel beating its roof. At 4 threads no cache roof was
   measured, so those points are only explained, not bounded.
 
-### 4.6 Layout and tile width (E7; H9, H10) and tuning
+### 3.6 Layout and tile width (E7; H9, H10) and tuning
 
 Source: `e7_tuning.csv`, `winners.txt`. 2048 x 2048 at 1%, 1 thread.
 
@@ -256,9 +310,11 @@ Source: `e7_tuning.csv`, `winners.txt`. 2048 x 2048 at 1%, 1 thread.
   reads 128 bytes (two or three cache lines) of a random row of B at
   once.
 
-### 4.7 Conversion cost and amortization (E8; H11)
+### 3.7 Conversion cost and amortization (E8; H11)
 
 Source: `e8_conversion.csv`, plot `plots/e8_conversion.png`.
+
+![e8_conversion](../plots/e8_conversion.png)
 
 - **Conversion time is not flat in density.** At 2048 x 2048 it takes
   5.3 ms at 0.1%, 10.5 ms at 10%, 24.3 ms at 50% and 12.4 ms at 100%.
@@ -273,31 +329,9 @@ Source: `e8_conversion.csv`, plot `plots/e8_conversion.png`.
   and 11 at 20%. At 4096, N = 512 (4 threads) it needs 0.35-0.47 up to
   2%.
 
-## 5. Correctness checks (PDF common requirement 4)
+## 4. AI-resilience checkpoint, pitfalls and AI use (rubric: reproducibility and AI-use, 20)
 
-- Every point is checked against an FP64 reference before it is timed:
-  err/bound <= 1, with bound = gamma(t) x sum |a b| plus the reference's
-  own error. The result buffer is filled with NaN first. A failure stops
-  the run with exit 3. The largest err/bound in the run is 0.99
-  (`checks.csv`); none failed.
-- `tests/test_a2.c` (33 checks): generator statistics, conversion round
-  trips, the check itself (it must reject a perturbed result), every
-  kernel at every thread count, including sizes that are not multiples
-  of the tiles, 0% and 100% density and empty rows, bit-identical results
-  across thread counts, pool pinning and row splits.
-- `tests/run_tests.sh` (20 checks): build with -Werror;
-  the scalar kernels' generated code has no packed float instructions,
-  and an -O3 build without the flags does (negative control); the
-  micro-kernel and peak_fma keep at least 12 independent accumulators;
-  runner errors, CSV invariants and the spread rule; a wrong kernel stops
-  a2bench before any row is written; the plan and processing tests.
-- 4 mutants, each caught (5-19 failing checks each): a wrong CSR row
-  end, a dropped tile remainder, a gap between thread ranges, an
-  unpinned pool.
-- `tests/test_process.py` regenerates every processed file from the raw
-  data and compares the bytes.
-
-## 6. AI-resilience checkpoint (PDF A2 requirement)
+### 4.1 AI-resilience checkpoint (PDF A2 requirement)
 
 The PDF asks for a case where an apparently optimized implementation
 loses because of layout, bandwidth, structure or conversion. The data
@@ -318,23 +352,80 @@ show two (A2 concern 7: only cases that actually lost are presented).
    are already busy and the two siblings split L1 and L2.
 
 The candidates that did not lose as planned: the widest SpMM tile lost,
-but at N = 512 rather than as predicted (H10, 4.6); the conversion did
-not lose below d* at 1 thread (4.7).
+but at N = 512 rather than as predicted (H10, 3.6); the conversion did
+not lose below d* at 1 thread (3.7).
 
 The AI also made measurement mistakes that the process caught; they are
-logged separately in `reports/AI-USE.md`: B1-1 (calibration from one
-call made repetitions too short), T-1 (a flaky test), and the gate
-findings G2-1 (load episodes, rerun under a pre-stated rule) and G2-2.
+listed in 4.2 and logged in [AI-USE.md](AI-USE.md): B1-1 (calibration
+from one call made repetitions too short), T-1 (a flaky test), and the
+gate findings G2-1 (load episodes, rerun under a pre-stated rule) and
+G2-2.
 
-## 7. Limitations
+### 4.2 Catalog: every case where a technique did not help or a naive setup would mislead
 
-- One machine, one sitting. Section 4.3 shows a 1.39x run-condition
+Section 4.1 is the featured case. The tables list every such case found
+during the project (PDF common requirement 6). IDs such as G2-1, P-1 or
+"concern 7" refer to [AI-USE.md](AI-USE.md).
+
+**A. The expected technique did not help**
+
+| # | Expected | Measured | Why | Evidence |
+| --- | --- | --- | --- | --- |
+| A1 | AVX2 gathers speed up SpMM on column-major B | 2.31x slower than scalar row-major at N = 64; 1.75x slower than the scalar column-major kernel | a gather of 8 scattered floats costs about 8 loads; each nonzero's inputs are K floats apart | 3.6, 4.1, `e7_tuning.csv` |
+| A2 | Every hardware thread helps dense GEMM | 4 to 8 threads: 280 to 241 GFLOP/s (14% slower) | the FMA ports are already busy; siblings split L1 and L2 | 3.1, `e2_speedup.csv` |
+| A3 | The widest SpMM tile (32) is fastest at N = 512 | 1.03 times width 8's time at N = 512; 1.69x slower than width 16 at N = 64 | not isolated (no counters); a candidate is the 128-byte read of a random row of B per nonzero | 3.6 |
+| A4 | A banded structure reuses B at every density | 0.99x of uniform at 50% and 100% | the band covers the whole row there, so the patterns are the same | 3.3, `e4_structure.csv` |
+| A5 | More threads speed up SpMM on large inputs | 1% density, n = 4096: 7.4 GFLOP/s at 1 thread, 7.1 at 4 | each nonzero reads a random row of a 64 MiB B; the threads share one DRAM channel | 3.4, `e5_workingset.csv` |
+| A6 | CSR is the faster format for any sparse matrix | 6.60x slower than dense at 100% (2048, N = 512, 1 thread); conversion never pays back at 50% and 100% | above d\* dense does its work faster than sparse skips it | 3.2, 3.7 |
+
+**B. A naive or AI-generated setup or claim would have misled**
+
+| # | Naive setup / claim | What it would have reported | Caught by, and fix | Evidence |
+| --- | --- | --- | --- | --- |
+| B1 | Scalar baselines built without disabling auto-vectorization | a "scalar" kernel that is partly SIMD (gcc 13 at -O3 emits 14 packed instructions in `scalar.c`), shrinking the SIMD speedup | **concern 1**: no-vectorize flags, a generated-code check, and a negative control that must find packed instructions | 1.1 |
+| B2 | Arithmetic intensity "computed from bytes moved" | a model presented as a measurement | **concern 2**: roofs measured, intensities labelled as models (R9) | 3.5 |
+| B3 | Calls per repetition calibrated from one call (AI-written) | repetitions of 26 ms against a 50 ms minimum | B1-1: calibration doubles a batch until it lasts a quarter of the minimum | AI-USE |
+| B4 | An append check that compares rows from two different runs (AI-written) | random test failures (3 of 8 trials) on correct code | T-1: the appended rows must form one complete block | AI-USE |
+| B5 | Taking every measured point at face value | dense time "depending" on density (max/min 1.63) and skewed 4-thread d\*, from background load episodes | G2-1: every all-flagged point rerun once under a rule fixed before the rerun | 2, 3.2, `g2_rerun.csv` |
+| B6 | A roofline with only the DRAM roof (AI-drawn) | low-density SpMM points "beating" their roof | P-1: L3 and L2 roofs drawn, points above the DRAM roof hollow | 3.5 |
+| B7 | Comparing structures measured in different groups | a 1.39x difference between identical full matrices | the run-condition effect is reported and limits what E4 claims | 3.3, 6 |
+| B8 | An AI-resilience case named before any data (the AI's overview) | a predetermined conclusion | **concern 7**: only cases that actually lost are presented | 4.1 |
+| B9 | `$(grep -c FAIL ...)` before reading `$?` in the mutant check | "caught" meaning "output has a FAIL line" | A-4: status saved first | AI-USE |
+| B10 | Report numbers written from memory of the data | width 32's ratio backwards, an SMT gain stated for both SpMM kernels, a tuning gain of 8% instead of 4% | closing audit A-1, A-2 and the number-by-number check | AI-USE |
+
+Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `tests/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
+
+## 5. Hypotheses scorecard
+
+Source: `data/processed/verdicts.csv`. "Unflagged" is the verdict from
+unflagged repetitions only (R7).
+
+| # | Prediction (short) | Measured | Verdict | Unflagged |
+| --- | --- | --- | --- | --- |
+| H1 | peak 95-125 GFLOP/s at 1t, >= 3.2x at 4t, <= 1.10x from 4 to 8t; DRAM read 15-23 / 20-25.6 GB/s; L2 >= 2x DRAM | 117.3, 3.38x, 0.94x; 19.9 / 23.9 GB/s; L2 114.8 GB/s (5.8x) | confirmed | confirmed |
+| H2 | dense: SIMD >= 8x; 1->4t 3.0-4.0x; 4->8t within 10%; combined >= 25x | 19.8x; 3.03x (simd), 3.54x (tiled); 0.86x; 59.8x | falsified (SMT step) | falsified |
+| H3 | sparse: SIMD >= 3x; 1->4t 2.5-4.0x; 4->8t < 15% | 1%: 5.05x, 3.06x/3.41x, 1.13x; 10%: 4.29x, 3.46x/3.45x, 1.25x | falsified (SMT step at 10%) | confirmed: load-sensitive |
+| H4 | d* in 5-25% at N = 512; d*(N=64) > d*(N=512); d*(4096) < d*(2048); >= 10x at 0.1% | 19.9% (1t), 21.0% (4t); 43.2% and 40.1% at N = 64; 13.5% at 4096; min 54x | confirmed | confirmed |
+| H5 | dense time flat across density (<= 10%) | worst series 1.42 (one point, see 3.2); others 1.03-1.14 | falsified | falsified |
+| H6 | banded >= 1.2x uniform at >= 1%; power-law >= 0.85x | banded 0.99x at 50% and 100%; power-law 0.55-0.84x at 5 densities | falsified | falsified |
+| H7 | gemm_simd within 25% for n = 256..4096; naive falls >= 2x from 256 to 1024; SpMM falls >= 1.5x from 512 to 4096 | 0.955; naive 0.93 (no fall); SpMM 3.33x | falsified (naive) | falsified |
+| H8 | dense >= 60% of peak; SpMM (N = 512, <= 10%) <= 25% of peak and 0.5-1.5x the no-reuse model | dense 71-84%; SpMM 10-19% of peak; 0.47-0.87x the model | falsified (0.47 at 0.1%) | falsified |
+| H9 | column-major B: both kernels slower than row-major scalar; gather no faster than scalar_cm | N = 64: 1.32x and 2.31x slower; N = 512: 3.96x and 3.99x; gather 0.57x and 0.99x of scalar_cm's speed | confirmed | confirmed |
+| H10 | width 32 >= 10% faster than 8 at N = 512; widths within 10% at N = 64 | 8/32 time 0.97; range 1.69x at N = 64 | falsified | falsified |
+| H11 | conversion flat within 25% (0.1%-10%); pays back within 1 multiply at <= 1%; never above d* | 0.1%/10% time 0.51; 0.61-0.68 multiplies (1t); never at 50% and 100% | falsified (not flat) | falsified |
+
+Of 11 hypotheses, 3 are confirmed and 8 falsified. Only H3 changes with
+unflagged repetitions only; it is marked load-sensitive.
+
+## 6. Limitations
+
+- One machine, one sitting. Section 3.3 shows a 1.39x run-condition
   effect between identical matrices in different groups that the busy
   logger did not flag; comparisons across groups (E4 against E3) are
   weaker than comparisons inside a group.
 - No frequency or counter data (no elevated VTune run for A2, by design;
   R8). Efficiencies are against peak_fma at the same thread count. The
-  explanations of the conversion peak (4.7) and the width-32 loss (4.6)
+  explanations of the conversion peak (3.7) and the width-32 loss (3.6)
   are consistent with the data but not confirmed with counters.
 - The roofline's intensities are models. Cache roofs were measured at
   1 thread only.
@@ -343,7 +434,7 @@ findings G2-1 (load episodes, rerun under a pre-stated rule) and G2-2.
 - No BLAS comparison: the PDF allows it for context only, and D1 kept the
   scope to own kernels.
 
-## 8. Recommendations (from these measurements)
+## 7. Recommendations (from these measurements)
 
 - Below about 10% density (2048-4096, N = 512), use CSR SpMM: it is at
   least 2x faster than dense from 5% down, and over 50x at 0.1%. Above
@@ -356,10 +447,3 @@ findings G2-1 (load episodes, rerun under a pre-stated rule) and G2-2.
 - Convert to CSR when the matrix is used at least once at under 1%
   density with a single-threaded multiply, or 2-3 times with a 4-thread
   multiply.
-
-## 9. Reproduce
-
-See `README.md` in this folder: build and test, the measurement run
-(`scripts/run_batch2.sh`, then `scripts/rerun_flagged.sh` on its folder),
-then `python scripts/process.py data/raw/<run> data/processed` and
-`python scripts/plots.py data/processed plots`.

@@ -12,10 +12,10 @@ are in `AI-USE.md`, "Closing audit".
 | --- | --- | --- |
 | "Required: dense GEMM baseline and CSR-SpMM or CSC-SpMM implementation." | `gemm_naive`, `gemm_tiled`, `gemm_simd`; CSR `spmm_scalar`, `spmm_simd8/16/32` (`src/`) | answered |
 | "Reference BLAS may be used only for validation and performance context; the core CSR/CSC kernel must be your own." | All kernels are our own; validation uses our FP64 reference, with no BLAS | answered |
-| "Measure scalar, SIMD, multithreaded, and SIMD+multithreaded behavior." | E2 for both families at 1/2/4/8 threads (report 4.1) | answered |
-| "Identify break-even density and structure where sparse formats outperform dense." | d* for 5 series (report 4.2); banded and power-law structure (4.3) | answered. The structure result is weakened by a 1.39x run effect across groups, which the report states. |
-| "Use arithmetic intensity, cache behavior, and roofline reasoning." | Report 4.5: measured roofs, model intensities, the cache roofs | answered |
-| "Discuss the cost of dense-to-sparse format conversion and when it is amortized." | Report 4.7, `e8_conversion.csv` | answered |
+| "Measure scalar, SIMD, multithreaded, and SIMD+multithreaded behavior." | E2 for both families at 1/2/4/8 threads (report 3.1) | answered |
+| "Identify break-even density and structure where sparse formats outperform dense." | d* for 5 series (report 3.2); banded and power-law structure (3.3) | answered. The structure result is weakened by a 1.39x run effect across groups, which the report states. |
+| "Use arithmetic intensity, cache behavior, and roofline reasoning." | Report 3.5: measured roofs, model intensities, the cache roofs | answered |
+| "Discuss the cost of dense-to-sparse format conversion and when it is amortized." | Report 3.7, `e8_conversion.csv` | answered |
 
 ## Experimental knobs
 
@@ -32,11 +32,11 @@ are in `AI-USE.md`, "Closing audit".
 | PDF text | Evidence | Judgement |
 | --- | --- | --- |
 | "Correctness and baselines: validate dense and sparse results; report scalar and SIMD single-thread baselines." | Every point checked against FP64 before timing (max err/bound 0.99); `test_a2.c`; E2 1-thread rows | answered |
-| "SIMD and threading speedup: separate SIMD-only, multithreading-only, and combined effects." | Report 4.1 table and bullets; `plots/e2_speedup.png` | answered |
+| "SIMD and threading speedup: separate SIMD-only, multithreading-only, and combined effects." | Report 3.1 table and bullets; `plots/e2_speedup.png` | answered |
 | "Density break-even: plot dense vs. sparse runtime or throughput across density and mark the cross-over." | `plots/e3_breakeven.png` with d* drawn as a dashed line (R6) | answered |
-| "Working-set transitions: sweep size across cache levels and discuss memory-bound behavior." | E5, n = 64-4096 (0.05 to 192 MiB), report 4.4 | answered |
+| "Working-set transitions: sweep size across cache levels and discuss memory-bound behavior." | E5, n = 64-4096 (0.05 to 192 MiB), report 3.4 | answered |
 | "Roofline interpretation: compute arithmetic intensity and place achieved performance relative to measured bandwidth and estimated peak FLOPs." | `plots/roofline.png`, `roofs.csv` (peak measured with peak_fma, bandwidth with bw_read) | answered |
-| "AI-resilience checkpoint: show a case where an apparently optimized implementation loses due to layout, memory bandwidth, sparsity structure, or conversion overhead." | Report 6: the AVX2 gather kernel (layout) and SMT on dense GEMM | answered |
+| "AI-resilience checkpoint: show a case where an apparently optimized implementation loses due to layout, memory bandwidth, sparsity structure, or conversion overhead." | Report 4.1: the AVX2 gather kernel (layout) and SMT on dense GEMM | answered |
 | "Optional GPU/CUDA extension" | Not done (no GPU) | optional, not required |
 
 ## Common requirements
@@ -46,9 +46,9 @@ are in `AI-USE.md`, "Closing audit".
 | AI-use note | `reports/AI-USE.md` | answered |
 | Hypotheses before results | `HYPOTHESES.md` (916fdab), 11 hypotheses with falsifiers | answered |
 | "Controlled methodology: ... frequency/governor ..." | Report 2. A frequency row was added in the audit: Balanced plan, turbo not controllable, not measured (R8) | answered. Frequency is documented, not measured. |
-| Correctness and sanity checks | Report 5: 33 + 20 checks, 4 mutants | answered |
-| Reproducible repository | Scripts, raw data, processed data, README; `test_process.py` byte check | answered |
-| Negative/failure case | Report 6 and 4.4 (naive has no knee), 4.6 (width 32 loses) | answered |
+| Correctness and sanity checks | Report 1.1: 33 + 20 checks, 4 mutants | answered |
+| Reproducible repository | Scripts, raw data, processed data, README; `test_process.py` byte check (processed CSVs and `RESULTS_TABLES.md`) | answered |
+| Negative/failure case | Report 4.1, the catalog in 4.2, 3.4 (naive has no knee), 3.6 (width 32 loses) | answered |
 
 ## Rubric (190 points)
 
@@ -58,7 +58,7 @@ are in `AI-USE.md`, "Closing audit".
 | Experimental design (35): "Density, size, layout, SIMD, and threading sweeps with controlled methodology." | answered |
 | Break-even and roofline analysis (45): "Quantitative cross-over, arithmetic intensity, bandwidth, and cache explanations." | answered: d* with intervals, the P_s/P_d model, roofs |
 | Reproducibility and AI-use (20) | answered |
-| Report quality (30): "Clear plots, concise conclusions, limitations, and practical recommendations." | answered: report 7 and 8 |
+| Report quality (30): "Clear plots, concise conclusions, limitations, and practical recommendations." | answered: headline, six plots embedded in the report, generated `RESULTS_TABLES.md`, limitations and recommendations (report 6 and 7) |
 
 Nothing in A2 is off-target. The one weak area is structure (E4), whose
 smaller differences the report already calls "not evidence".

@@ -81,7 +81,7 @@ most clearly goes in the report, with the correction.
 | Experimental design: density, size, layout, SIMD and threading sweeps, controlled | 35 | `plans/`, `HYPOTHESES.md`, E2-E5 and E7 |
 | Break-even and roofline analysis | 45 | E3, E4, E6, E8 in the report, with `data/processed/` |
 | Reproducibility and AI use | 20 | README, scripts, raw data, `reports/AI-USE.md`, failure case |
-| Report quality | 30 | `reports/A2_REPORT.md`: plots, conclusions, limitations, recommendations |
+| Report quality | 30 | `reports/REPORT.md`: plots, conclusions, limitations, recommendations |
 
 ## Risks
 

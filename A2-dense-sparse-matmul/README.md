@@ -1,53 +1,71 @@
-# A2: Dense vs. Sparse Matrix Multiplication
+# Project A2: Dense vs. Sparse Matrix Multiplication (submission)
+ECSE 4320/6320 Advanced Computer Systems, Track A project (190 points).
 
-Cover page and rubric map. Start with the report.
+Dense GEMM (naive, cache-tiled, and an AVX2 + FMA register-blocked
+micro-kernel) against CSR sparse x dense multiplication (scalar and AVX2,
+row- and column-major B), all written for this project with no BLAS, on a
+pinned thread pool at 1, 2, 4 and 8 threads. Measured on an Intel Core
+i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc 16.2, FP32
+with every result checked against an FP64 reference. The optional GPU
+extension was not done (no GPU).
 
-| Rubric item (PDF, points) | Where |
-| --- | --- |
-| Implementation correctness (60): dense GEMM and CSR SpMM, scalar / SIMD / threaded, tests, robust threading | [src/](src/), [tests/](tests/) (33 kernel checks, 20 suite checks, 4 mutants), report section 5 |
-| Experimental design (35): density, size, structure, layout, SIMD and thread sweeps, controls | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (frozen before data), [scripts/make_plans.py](scripts/make_plans.py), [OVERVIEW.md](OVERVIEW.md), report section 2 |
-| Break-even and roofline analysis (45) | report 4.2 (d* per series, refined brackets), 4.5 (measured roofs, model intensities), 4.7 (conversion payback); [plots/e3_breakeven.png](plots/e3_breakeven.png), [plots/roofline.png](plots/roofline.png), [plots/e8_conversion.png](plots/e8_conversion.png) |
-| Reproducibility and AI use (20) | this README, [env.txt](env.txt), raw data with `meta.txt`, [reports/AI-USE.md](reports/AI-USE.md), AI-resilience checkpoint in report section 6 |
-| Report quality (30): plots, conclusions, limitations, recommendations | [reports/A2_REPORT.md](reports/A2_REPORT.md) sections 3, 4, 7, 8 |
-| Closing audit: every PDF requirement and rubric item quoted with its evidence and a judgement (answered / partial / missing) | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md); correctness findings in [reports/AI-USE.md](reports/AI-USE.md), "Closing audit" |
+**Report: [reports/REPORT.md](reports/REPORT.md)**
 
-| Also | Where |
-| --- | --- |
-| Raw data (never edited; the gate rerun is added as new files) | [data/raw/b2_20261211T130356Z/](data/raw/b2_20261211T130356Z/) |
-| Processed data and verdicts | [data/processed/](data/processed/) (from `scripts/process.py`) |
-| Plots | [plots/](plots/) (from `scripts/plots.py`) |
+## Deliverables
+| Deliverable (PDF) | Where |
+|---|---|
+| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
+| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 2; [env.txt](env.txt) |
+| Hypothesis-driven experiments | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in 916fdab, before any measurement); scored in REPORT section 5 |
+| Correctness and sanity checks | `tests/test_a2.c` (33 checks), `tests/run_tests.sh` (20 checks), 4 mutants, an FP64 check of every point before it is timed; REPORT section 1.1 |
+| Negative / failure case | REPORT section 4.1 (AI-resilience case) and the catalog of every case in 4.2 |
+| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
+| Plots and tables | `plots/` (6 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
+| Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
 
-## Build and test
+## Required experiments and plots
+| PDF item | Plot / evidence | Report |
+|---|---|---|
+| Correctness and baselines: dense and sparse validated; scalar and SIMD single-thread baselines | `checks.csv` (max err/bound 0.99), `tests/test_a2.c`, `e2_speedup.csv` | sections 1.1, 3.1 |
+| SIMD-only, threads-only and combined speedups | `plots/e2_speedup.png`, `e2_speedup.csv` | section 3.1 |
+| Density break-even with the cross-over marked | `plots/e3_breakeven.png`, `e3_breakeven.csv` | section 3.2 |
+| Sparsity structure (uniform, banded, power-law) | `plots/e4_structure.png`, `e4_structure.csv` | section 3.3 |
+| Working-set transitions across cache levels | `plots/e5_workingset.png`, `e5_workingset.csv` | section 3.4 |
+| Roofline with measured bandwidth and peak FLOPs | `plots/roofline.png`, `roofs.csv`, `e6_roofline.csv` | section 3.5 |
+| Data layout and tiling (row- vs column-major B, GEMM tiles, SpMM tile width) | `e7_tuning.csv`, `winners.txt` | section 3.6 |
+| Conversion cost and amortization | `plots/e8_conversion.png`, `e8_conversion.csv` | section 3.7 |
+| AI-resilience checkpoint: an "optimized" implementation that loses | `e7_tuning.csv`, `e2_speedup.csv` | section 4.1 |
 
-From this folder in Git Bash (MSYS2 gcc and Python 3 on PATH):
+## Rubric map (190 points)
+| Category | Where |
+|---|---|
+| Implementation correctness (60) | REPORT section 1; `src/`; `tests/` |
+| Experimental design (35) | REPORT section 2; HYPOTHESES; `scripts/make_plans.py`; [OVERVIEW.md](OVERVIEW.md) |
+| Break-even and roofline analysis (45) | REPORT section 3 (3.2 break-even, 3.5 roofline, 3.7 conversion) |
+| Reproducibility and AI-use (20) | REPORT section 4, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
+| Report quality (30) | REPORT headline, embedded plots, limitations (section 6), recommendations (section 7) |
 
-    bash tests/run_tests.sh
+## Layout
+- `src/` `scalar.c` and `simd.c` (the kernels), `matrix.c` (generators, CSR conversion, FP64 check), `pool.c` and `job.c` (pinned thread pool and work split), `a2bench.c` (plan-driven runner), `plat_*.c` (Windows and POSIX layers)
+- `tests/` `test_a2.c` (kernel checks and mutants), `run_tests.sh` (whole suite), `test_make_plans.py`, `test_process.py`
+- `scripts/` build, plan generation, the measurement run, the flagged-point rerun, processing, plots
+- `data/raw/` `b2_20261211T130356Z/` (tune, main, refine, and the G2-1 rerun and refine2, with `meta.txt` and `rerun_meta.txt`)
+- `data/processed/` processed tables and verdicts
+- `plots/` figures used by the report
+- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `OVERVIEW.md` the plan approved before any code; `env.txt` the environment capture
 
-It builds into `build/` (ignored by git), runs `test_a2` (every kernel at
-every thread count against the FP64 reference), checks the generated code
-of the scalar kernels (no packed instructions, with a negative control),
-the runner's failure paths and CSV invariants, the plan and processing
-tests, and builds four deliberate bugs that must each be caught.
-
-## Run the measurements
-
-Laptop on AC power and left alone for about 12 minutes; no elevation:
-
-    bash scripts/run_batch2.sh
-    bash scripts/rerun_flagged.sh data/raw/b2_<time>
-
-The first writes `data/raw/b2_<time>/` (tune, main and refine stages, seed
-2002, with `meta.txt`). The second (gate finding G2-1) measures again the
-points whose repetitions were all busy-flagged and adds `rerun.*`,
-`refine2.*` and `rerun_meta.txt` to the same folder.
-
-## Process and plot
-
-    python scripts/process.py data/raw/b2_20261211T130356Z data/processed
-    python scripts/plots.py data/processed plots
-    python tests/test_process.py data/raw/b2_20261211T130356Z data/processed
-
+## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)
+```bash
+bash tests/run_tests.sh                          # build, every check, the 4 mutants
+bash scripts/run_batch2.sh                       # AC power, machine idle, about 12 minutes -> data/raw/b2_<time>/
+bash scripts/rerun_flagged.sh data/raw/b2_<time> # G2-1: rerun the all-flagged points, then refine2
+python scripts/process.py data/raw/b2_20261211T130356Z data/processed
+python scripts/plots.py data/processed plots
+python ../tools/results_tables.py .               # reports/RESULTS_TABLES.md
+python tests/test_process.py data/raw/b2_20261211T130356Z data/processed
+```
 The last command reprocesses the raw data twice and checks that the
-output is byte-identical and equal to the committed `data/processed/`.
-Git stores the raw CSVs with LF line endings (`.gitattributes`); the
-processing reads either.
+output is byte-identical to the committed `data/processed/` and
+`reports/RESULTS_TABLES.md`. Git stores the raw CSVs with LF line endings
+(`.gitattributes`); the processing reads either.
