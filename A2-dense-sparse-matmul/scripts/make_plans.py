@@ -20,8 +20,22 @@ here, before any data (HYPOTHESES.md, rules R4 and R5):
 
 The medians use every repetition of a point (including spread-rule
 reruns), as the analysis does.
+
+Added at the Batch 2 correction gate (AI-USE.md, gate finding G2-1), after
+the main run and before any analysis was written:
+
+  python3 make_plans.py rerun RAW_DIR OUT.plan
+      The load-hit points: every point of main.csv and refine.csv whose
+      repetitions are ALL busy-flagged (rule R7). Their plan lines are
+      copied unchanged, in plan order, so the rerun measures the same
+      inputs (same seed, same shapes) with the same code.
+  python3 make_plans.py refine2 RAW_DIR OUT.plan
+      After the rerun: rule R5 again, on main.csv with the rerun points
+      replacing the originals; OUT.plan gets only the refinement lines
+      that refine.plan does not already have (none: a comment only).
 """
 import csv
+import os
 import statistics
 import sys
 from collections import defaultdict
@@ -52,15 +66,61 @@ def tune_plan():
     return lines
 
 
-def medians(path):
-    """(exp, kernel, threads, m, k, n, density, structure, tile) -> median ns_per_call"""
+def row_key(r):
+    return (r["exp"], r["kernel"], int(r["threads"]), int(r["m"]), int(r["k"]), int(r["n"]),
+            float(r["density"]), r["structure"], r["tile"])
+
+
+def plan_key(line):
+    """plan line -> the key a2bench writes for it ('-' fields of the probes are written as 0)"""
+    f = line.split()
+    num = lambda x, t: t(0) if x == "-" else t(x)
+    return (f[0], f[1], int(f[2]), num(f[3], int), num(f[4], int), num(f[5], int),
+            num(f[6], float), f[7], f[8] if len(f) > 8 else "-")
+
+
+def reps(path):
+    """key -> [(ns_per_call, busy_flag)] over every repetition"""
     acc = defaultdict(list)
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
-            key = (r["exp"], r["kernel"], int(r["threads"]), int(r["m"]), int(r["k"]), int(r["n"]),
-                   float(r["density"]), r["structure"], r["tile"])
-            acc[key].append(float(r["ns_per_call"]))
-    return {k: statistics.median(v) for k, v in acc.items()}
+            acc[row_key(r)].append((float(r["ns_per_call"]), r["busy_flag"] == "1"))
+    return acc
+
+
+def medians(path, replace=None):
+    """(exp, kernel, threads, m, k, n, density, structure, tile) -> median ns_per_call;
+    points present in the CSV 'replace' take its repetitions instead"""
+    acc = reps(path)
+    if replace:
+        for k, v in reps(replace).items():
+            if k not in acc:
+                sys.exit(f"make_plans: rerun point {k} is not in {path}")
+            acc[k] = v
+    return {k: statistics.median(t for t, _ in v) for k, v in acc.items()}
+
+
+def load_hit(path):
+    return {k for k, v in reps(path).items() if all(fl for _, fl in v)}
+
+
+def rerun_plan(raw):
+    L = ["# Gate G2-1 rerun: points of main/refine with every repetition busy-flagged"]
+    for stage in ("main", "refine"):
+        csvp, planp = f"{raw}/{stage}.csv", f"{raw}/{stage}.plan"
+        if not os.path.exists(csvp):
+            continue
+        hit = load_hit(csvp)
+        with open(planp) as f:
+            lines = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+        found = set()
+        for ln in lines:
+            if plan_key(ln) in hit:
+                L.append(ln)
+                found.add(plan_key(ln))
+        if found != hit:
+            sys.exit(f"make_plans: {stage}: load-hit points missing from the plan: {sorted(hit - found)}")
+    return L
 
 
 def pick(med, cands, match):
@@ -139,8 +199,8 @@ def main_plan(w):
     return L
 
 
-def refine_plan(main_csv):
-    med = medians(main_csv)
+def refine_plan(main_csv, replace=None):
+    med = medians(main_csv, replace)
     series = defaultdict(dict)  # (m, n, threads) -> density -> {dense, sparse}
     tiles = {}
     for (exp, kern, t, m, k, n, d, st, tile), v in med.items():
@@ -183,6 +243,16 @@ def main(argv):
         write(argv[4], [f"{k} {v}" for k, v in sorted(w.items())])
     elif len(argv) == 4 and argv[1] == "refine":
         write(argv[3], refine_plan(argv[2]))
+    elif len(argv) == 4 and argv[1] == "rerun":
+        write(argv[3], rerun_plan(argv[2]))
+    elif len(argv) == 4 and argv[1] == "refine2":
+        raw = argv[2]
+        with open(f"{raw}/refine.plan") as f:
+            have = {ln.strip() for ln in f if not ln.startswith("#")}
+        new = refine_plan(f"{raw}/main.csv", f"{raw}/rerun.csv")
+        L = ["# Gate G2-1: refinement lines added by the rerun (rule R5 on the merged medians)"]
+        L += [ln for ln in new if not ln.startswith("#") and ln not in have]
+        write(argv[3], L)
     else:
         sys.exit(__doc__)
 

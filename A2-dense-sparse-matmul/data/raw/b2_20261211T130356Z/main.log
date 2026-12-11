@@ -1,0 +1,107 @@
+group 1/69: gemm_simd m=2048 k=2048 n=64 density=0.05 uniform, 5 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 2/69: gemm_simd m=2048 k=2048 n=512 density=1 uniform, 4 point(s)
+group 3/69: spmm_simd16 m=2048 k=2048 n=512 density=0.1 powerlaw, 1 point(s)
+group 4/69: spmm_simd16 m=2048 k=2048 n=512 density=0.02 banded, 1 point(s)
+group 5/69: bw_read m=1 k=0 n=0 density=0 uniform, 1 point(s)
+group 6/69: gemm_simd m=2048 k=2048 n=512 density=0.005 uniform, 4 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 7/69: spmm_simd16 m=2048 k=2048 n=512 density=0.01 banded, 1 point(s)
+group 8/69: gemm_simd m=4096 k=4096 n=512 density=0.002 uniform, 3 point(s)
+group 9/69: gemm_simd m=4096 k=4096 n=512 density=0.1 uniform, 3 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 10/69: gemm_simd m=2048 k=2048 n=64 density=1 uniform, 5 point(s)
+group 11/69: gemm_simd m=4096 k=4096 n=512 density=0.02 uniform, 3 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 12/69: spmm_simd16 m=2048 k=2048 n=512 density=1 banded, 1 point(s)
+group 13/69: spmm_simd16 m=2048 k=2048 n=512 density=0.01 powerlaw, 1 point(s)
+group 14/69: gemm_simd m=2048 k=2048 n=64 density=0.1 uniform, 5 point(s)
+group 15/69: gemm_simd m=4096 k=4096 n=512 density=0.005 uniform, 3 point(s)
+group 16/69: peak_fma m=0 k=0 n=0 density=0 uniform, 4 point(s)
+group 17/69: gemm_simd m=2048 k=2048 n=512 density=0.5 uniform, 4 point(s)
+  4 point(s) spread > 10%: one more set of 7 repetitions
+group 18/69: spmm_simd16 m=2048 k=2048 n=512 density=0.05 powerlaw, 1 point(s)
+group 19/69: gemm_simd m=2048 k=2048 n=2048 density=1 uniform, 2 point(s)
+group 20/69: gemm_simd m=4096 k=4096 n=512 density=0.05 uniform, 3 point(s)
+group 21/69: gemm_simd m=4096 k=4096 n=4096 density=1 uniform, 2 point(s)
+group 22/69: gemm_simd m=2048 k=2048 n=64 density=0.01 uniform, 5 point(s)
+group 23/69: gemm_simd m=2048 k=2048 n=512 density=0.02 uniform, 4 point(s)
+group 24/69: gemm_simd m=2048 k=2048 n=64 density=0.002 uniform, 5 point(s)
+group 25/69: spmm_simd16 m=1024 k=1024 n=1024 density=0.01 uniform, 2 point(s)
+group 26/69: gemm_simd m=4096 k=4096 n=512 density=0.01 uniform, 3 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 27/69: spmm_scalar m=2048 k=2048 n=512 density=0.01 uniform, 12 point(s)
+  12 point(s) spread > 10%: one more set of 7 repetitions
+group 28/69: gemm_simd m=2048 k=2048 n=512 density=0.05 uniform, 4 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 29/69: gemm_tiled m=1024 k=1024 n=1024 density=1 uniform, 11 point(s)
+  4 point(s) spread > 10%: one more set of 7 repetitions
+group 30/69: gemm_simd m=4096 k=4096 n=512 density=0.5 uniform, 3 point(s)
+group 31/69: spmm_simd16 m=2048 k=2048 n=512 density=0.001 banded, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 32/69: spmm_simd16 m=2048 k=2048 n=512 density=0.5 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 33/69: spmm_simd16 m=4096 k=4096 n=4096 density=0.01 uniform, 2 point(s)
+group 34/69: spmm_simd16 m=2048 k=2048 n=512 density=0.001 powerlaw, 1 point(s)
+group 35/69: spmm_simd16 m=2048 k=2048 n=512 density=0.02 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 36/69: spmm_simd16 m=2048 k=2048 n=512 density=1 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 37/69: gemm_simd m=128 k=128 n=128 density=1 uniform, 3 point(s)
+group 38/69: gemm_simd m=2048 k=2048 n=512 density=0.002 uniform, 4 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 39/69: gemm_simd m=256 k=256 n=256 density=1 uniform, 3 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 40/69: spmm_simd16 m=2048 k=2048 n=512 density=0.005 banded, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 41/69: gemm_simd m=512 k=512 n=512 density=1 uniform, 3 point(s)
+group 42/69: spmm_simd16 m=512 k=512 n=512 density=0.01 uniform, 2 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 43/69: spmm_simd16 m=2048 k=2048 n=512 density=0.002 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 44/69: gemm_simd m=2048 k=2048 n=512 density=0.001 uniform, 4 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 45/69: spmm_simd16 m=2048 k=2048 n=512 density=0.05 banded, 1 point(s)
+group 46/69: spmm_scalar m=2048 k=2048 n=512 density=0.1 uniform, 12 point(s)
+  11 point(s) spread > 10%: one more set of 7 repetitions
+group 47/69: spmm_simd16 m=256 k=256 n=256 density=0.01 uniform, 2 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 48/69: spmm_simd16 m=2048 k=2048 n=512 density=0.2 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 49/69: gemm_simd m=2048 k=2048 n=64 density=0.001 uniform, 5 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 50/69: gemm_simd m=4096 k=4096 n=512 density=0.001 uniform, 3 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 51/69: gemm_simd m=2048 k=2048 n=64 density=0.02 uniform, 5 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 52/69: spmm_simd16 m=64 k=64 n=64 density=0.01 uniform, 2 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 53/69: gemm_simd m=4096 k=4096 n=512 density=1 uniform, 3 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 54/69: gemm_simd m=2048 k=2048 n=512 density=0.2 uniform, 4 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 55/69: bw_read m=128 k=0 n=0 density=0 uniform, 2 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 56/69: spmm_simd16 m=128 k=128 n=128 density=0.01 uniform, 2 point(s)
+group 57/69: gemm_simd m=2048 k=2048 n=64 density=0.2 uniform, 5 point(s)
+  2 point(s) spread > 10%: one more set of 7 repetitions
+group 58/69: gemm_simd m=2048 k=2048 n=64 density=0.5 uniform, 5 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 59/69: spmm_simd16 m=2048 k=2048 n=512 density=0.5 banded, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 60/69: bw_triad m=64 k=0 n=0 density=0 uniform, 2 point(s)
+group 61/69: spmm_simd16 m=2048 k=2048 n=2048 density=0.01 uniform, 2 point(s)
+group 62/69: spmm_simd16 m=2048 k=2048 n=512 density=0.005 powerlaw, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 63/69: gemm_simd m=2048 k=2048 n=64 density=0.005 uniform, 5 point(s)
+  3 point(s) spread > 10%: one more set of 7 repetitions
+group 64/69: spmm_simd16 m=2048 k=2048 n=512 density=0.1 banded, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 65/69: bw_read m=4 k=0 n=0 density=0 uniform, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 66/69: spmm_simd16 m=2048 k=2048 n=512 density=0.002 banded, 1 point(s)
+  1 point(s) spread > 10%: one more set of 7 repetitions
+group 67/69: gemm_simd m=4096 k=4096 n=512 density=0.2 uniform, 3 point(s)
+group 68/69: gemm_simd m=64 k=64 n=64 density=1 uniform, 3 point(s)
+group 69/69: spmm_simd16 m=2048 k=2048 n=512 density=0.2 banded, 1 point(s)
+a2bench: done

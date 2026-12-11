@@ -1,0 +1,21 @@
+run: b2_20261211T130356Z
+commit: 916fdabd200ad0e85e03cfa4164b2c57ab12132e
+seed: 2002
+start_utc: 2026-12-11T13:03:56Z
+uptime: 02:10:50.0835770
+free_kb: 1575276
+processes: 259
+power: AC (BatteryStatus=2)
+load_before: 2 2 3 
+topology: cpus=8 cores=4 order=2+4+6+0+3+5+7+1
+plan tune: sha256 50ca2d1bfb442ab5a1bda9fa138e4d14a2782b03bf3533d393b928d2e3edc1d4, 22 points
+tune end_utc: 2026-12-11T13:04:25Z
+winner: gemm_simd_tile 48:1024:256
+winner: gemm_tiled_tile 8:1024:256
+winner: spmm_n512 spmm_simd16
+winner: spmm_n64 spmm_simd16
+plan main: sha256 f00a42be9d68c4eb6cc06e378da211e8fc78a06eb8dc00ea244710c597045952, 207 points
+main end_utc: 2026-12-11T13:11:17Z
+plan refine: sha256 837aa29160334c3a192b786a0e33dcdc2208682ab5542c26b3d9c9c4df316557, 50 points
+refine end_utc: 2026-12-11T13:12:52Z
+end_utc: 2026-12-11T13:12:52Z

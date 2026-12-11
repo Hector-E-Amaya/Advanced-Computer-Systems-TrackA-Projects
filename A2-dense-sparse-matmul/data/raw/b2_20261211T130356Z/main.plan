@@ -1,0 +1,208 @@
+# Stage 2: E2-E6, E8 with the stage-1 winners gemm_simd_tile=48:1024:256, gemm_tiled_tile=8:1024:256, spmm_n512=spmm_simd16, spmm_n64=spmm_simd16
+E2_dense gemm_tiled 1 1024 1024 1024 1 uniform 8:1024:256
+E2_dense gemm_simd 1 1024 1024 1024 1 uniform 48:1024:256
+E2_sparse spmm_scalar 1 2048 2048 512 0.01 uniform
+E2_sparse spmm_simd16 1 2048 2048 512 0.01 uniform
+E2_sparse spmm_scalar 1 2048 2048 512 0.1 uniform
+E2_sparse spmm_simd16 1 2048 2048 512 0.1 uniform
+E2_dense gemm_tiled 2 1024 1024 1024 1 uniform 8:1024:256
+E2_dense gemm_simd 2 1024 1024 1024 1 uniform 48:1024:256
+E2_sparse spmm_scalar 2 2048 2048 512 0.01 uniform
+E2_sparse spmm_simd16 2 2048 2048 512 0.01 uniform
+E2_sparse spmm_scalar 2 2048 2048 512 0.1 uniform
+E2_sparse spmm_simd16 2 2048 2048 512 0.1 uniform
+E2_dense gemm_tiled 4 1024 1024 1024 1 uniform 8:1024:256
+E2_dense gemm_simd 4 1024 1024 1024 1 uniform 48:1024:256
+E2_sparse spmm_scalar 4 2048 2048 512 0.01 uniform
+E2_sparse spmm_simd16 4 2048 2048 512 0.01 uniform
+E2_sparse spmm_scalar 4 2048 2048 512 0.1 uniform
+E2_sparse spmm_simd16 4 2048 2048 512 0.1 uniform
+E2_dense gemm_tiled 8 1024 1024 1024 1 uniform 8:1024:256
+E2_dense gemm_simd 8 1024 1024 1024 1 uniform 48:1024:256
+E2_sparse spmm_scalar 8 2048 2048 512 0.01 uniform
+E2_sparse spmm_simd16 8 2048 2048 512 0.01 uniform
+E2_sparse spmm_scalar 8 2048 2048 512 0.1 uniform
+E2_sparse spmm_simd16 8 2048 2048 512 0.1 uniform
+E3 gemm_simd 1 2048 2048 64 0.001 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.001 uniform
+E3 gemm_simd 1 2048 2048 64 0.002 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.002 uniform
+E3 gemm_simd 1 2048 2048 64 0.005 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.005 uniform
+E3 gemm_simd 1 2048 2048 64 0.01 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.01 uniform
+E3 gemm_simd 1 2048 2048 64 0.02 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.02 uniform
+E3 gemm_simd 1 2048 2048 64 0.05 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.05 uniform
+E3 gemm_simd 1 2048 2048 64 0.1 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.1 uniform
+E3 gemm_simd 1 2048 2048 64 0.2 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.2 uniform
+E3 gemm_simd 1 2048 2048 64 0.5 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 0.5 uniform
+E3 gemm_simd 1 2048 2048 64 1 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 64 1 uniform
+E3 gemm_simd 4 2048 2048 64 0.001 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.001 uniform
+E3 gemm_simd 4 2048 2048 64 0.002 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.002 uniform
+E3 gemm_simd 4 2048 2048 64 0.005 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.005 uniform
+E3 gemm_simd 4 2048 2048 64 0.01 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.01 uniform
+E3 gemm_simd 4 2048 2048 64 0.02 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.02 uniform
+E3 gemm_simd 4 2048 2048 64 0.05 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.05 uniform
+E3 gemm_simd 4 2048 2048 64 0.1 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.1 uniform
+E3 gemm_simd 4 2048 2048 64 0.2 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.2 uniform
+E3 gemm_simd 4 2048 2048 64 0.5 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 0.5 uniform
+E3 gemm_simd 4 2048 2048 64 1 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 64 1 uniform
+E3 gemm_simd 1 2048 2048 512 0.001 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.001 uniform
+E3 gemm_simd 1 2048 2048 512 0.002 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.002 uniform
+E3 gemm_simd 1 2048 2048 512 0.005 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.005 uniform
+E3 gemm_simd 1 2048 2048 512 0.01 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.01 uniform
+E3 gemm_simd 1 2048 2048 512 0.02 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.02 uniform
+E3 gemm_simd 1 2048 2048 512 0.05 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.05 uniform
+E3 gemm_simd 1 2048 2048 512 0.1 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.1 uniform
+E3 gemm_simd 1 2048 2048 512 0.2 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.2 uniform
+E3 gemm_simd 1 2048 2048 512 0.5 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 0.5 uniform
+E3 gemm_simd 1 2048 2048 512 1 uniform 48:1024:256
+E3 spmm_simd16 1 2048 2048 512 1 uniform
+E3 gemm_simd 4 2048 2048 512 0.001 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.001 uniform
+E3 gemm_simd 4 2048 2048 512 0.002 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.002 uniform
+E3 gemm_simd 4 2048 2048 512 0.005 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.005 uniform
+E3 gemm_simd 4 2048 2048 512 0.01 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.01 uniform
+E3 gemm_simd 4 2048 2048 512 0.02 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.02 uniform
+E3 gemm_simd 4 2048 2048 512 0.05 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.05 uniform
+E3 gemm_simd 4 2048 2048 512 0.1 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.1 uniform
+E3 gemm_simd 4 2048 2048 512 0.2 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.2 uniform
+E3 gemm_simd 4 2048 2048 512 0.5 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 0.5 uniform
+E3 gemm_simd 4 2048 2048 512 1 uniform 48:1024:256
+E3 spmm_simd16 4 2048 2048 512 1 uniform
+E8 convert 1 2048 2048 64 0.001 uniform
+E3 gemm_simd 4 4096 4096 512 0.001 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.001 uniform
+E8 convert 1 4096 4096 512 0.001 uniform
+E8 convert 1 2048 2048 64 0.002 uniform
+E3 gemm_simd 4 4096 4096 512 0.002 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.002 uniform
+E8 convert 1 4096 4096 512 0.002 uniform
+E8 convert 1 2048 2048 64 0.005 uniform
+E3 gemm_simd 4 4096 4096 512 0.005 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.005 uniform
+E8 convert 1 4096 4096 512 0.005 uniform
+E8 convert 1 2048 2048 64 0.01 uniform
+E3 gemm_simd 4 4096 4096 512 0.01 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.01 uniform
+E8 convert 1 4096 4096 512 0.01 uniform
+E8 convert 1 2048 2048 64 0.02 uniform
+E3 gemm_simd 4 4096 4096 512 0.02 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.02 uniform
+E8 convert 1 4096 4096 512 0.02 uniform
+E8 convert 1 2048 2048 64 0.05 uniform
+E3 gemm_simd 4 4096 4096 512 0.05 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.05 uniform
+E8 convert 1 4096 4096 512 0.05 uniform
+E8 convert 1 2048 2048 64 0.1 uniform
+E3 gemm_simd 4 4096 4096 512 0.1 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.1 uniform
+E8 convert 1 4096 4096 512 0.1 uniform
+E8 convert 1 2048 2048 64 0.2 uniform
+E3 gemm_simd 4 4096 4096 512 0.2 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.2 uniform
+E8 convert 1 4096 4096 512 0.2 uniform
+E8 convert 1 2048 2048 64 0.5 uniform
+E3 gemm_simd 4 4096 4096 512 0.5 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 0.5 uniform
+E8 convert 1 4096 4096 512 0.5 uniform
+E8 convert 1 2048 2048 64 1 uniform
+E3 gemm_simd 4 4096 4096 512 1 uniform 48:1024:256
+E3 spmm_simd16 4 4096 4096 512 1 uniform
+E8 convert 1 4096 4096 512 1 uniform
+E4 spmm_simd16 4 2048 2048 512 0.001 banded
+E4 spmm_simd16 4 2048 2048 512 0.002 banded
+E4 spmm_simd16 4 2048 2048 512 0.005 banded
+E4 spmm_simd16 4 2048 2048 512 0.01 banded
+E4 spmm_simd16 4 2048 2048 512 0.02 banded
+E4 spmm_simd16 4 2048 2048 512 0.05 banded
+E4 spmm_simd16 4 2048 2048 512 0.1 banded
+E4 spmm_simd16 4 2048 2048 512 0.2 banded
+E4 spmm_simd16 4 2048 2048 512 0.5 banded
+E4 spmm_simd16 4 2048 2048 512 1 banded
+E4 spmm_simd16 4 2048 2048 512 0.001 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.002 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.005 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.01 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.02 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.05 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.1 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.2 powerlaw
+E4 spmm_simd16 4 2048 2048 512 0.5 powerlaw
+E4 spmm_simd16 4 2048 2048 512 1 powerlaw
+E5 gemm_simd 1 64 64 64 1 uniform 48:1024:256
+E5 spmm_simd16 1 64 64 64 0.01 uniform
+E5 gemm_simd 4 64 64 64 1 uniform 48:1024:256
+E5 spmm_simd16 4 64 64 64 0.01 uniform
+E5 gemm_naive 1 64 64 64 1 uniform
+E5 gemm_simd 1 128 128 128 1 uniform 48:1024:256
+E5 spmm_simd16 1 128 128 128 0.01 uniform
+E5 gemm_simd 4 128 128 128 1 uniform 48:1024:256
+E5 spmm_simd16 4 128 128 128 0.01 uniform
+E5 gemm_naive 1 128 128 128 1 uniform
+E5 gemm_simd 1 256 256 256 1 uniform 48:1024:256
+E5 spmm_simd16 1 256 256 256 0.01 uniform
+E5 gemm_simd 4 256 256 256 1 uniform 48:1024:256
+E5 spmm_simd16 4 256 256 256 0.01 uniform
+E5 gemm_naive 1 256 256 256 1 uniform
+E5 gemm_simd 1 512 512 512 1 uniform 48:1024:256
+E5 spmm_simd16 1 512 512 512 0.01 uniform
+E5 gemm_simd 4 512 512 512 1 uniform 48:1024:256
+E5 spmm_simd16 4 512 512 512 0.01 uniform
+E5 gemm_naive 1 512 512 512 1 uniform
+E5 gemm_simd 1 1024 1024 1024 1 uniform 48:1024:256
+E5 spmm_simd16 1 1024 1024 1024 0.01 uniform
+E5 gemm_simd 4 1024 1024 1024 1 uniform 48:1024:256
+E5 spmm_simd16 4 1024 1024 1024 0.01 uniform
+E5 gemm_naive 1 1024 1024 1024 1 uniform
+E5 gemm_simd 1 2048 2048 2048 1 uniform 48:1024:256
+E5 spmm_simd16 1 2048 2048 2048 0.01 uniform
+E5 gemm_simd 4 2048 2048 2048 1 uniform 48:1024:256
+E5 spmm_simd16 4 2048 2048 2048 0.01 uniform
+E5 gemm_simd 1 4096 4096 4096 1 uniform 48:1024:256
+E5 spmm_simd16 1 4096 4096 4096 0.01 uniform
+E5 gemm_simd 4 4096 4096 4096 1 uniform 48:1024:256
+E5 spmm_simd16 4 4096 4096 4096 0.01 uniform
+E6 peak_fma 1 - - - - -
+E6 peak_fma 2 - - - - -
+E6 peak_fma 4 - - - - -
+E6 peak_fma 8 - - - - -
+E6 bw_read 1 1 - - - -
+E6 bw_read 1 4 - - - -
+E6 bw_read 1 128 - - - -
+E6 bw_triad 1 64 - - - -
+E6 bw_read 4 128 - - - -
+E6 bw_triad 4 64 - - - -

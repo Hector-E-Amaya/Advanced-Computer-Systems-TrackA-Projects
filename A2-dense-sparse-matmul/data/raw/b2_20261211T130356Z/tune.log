@@ -1,0 +1,5 @@
+group 1/4: gemm_tiled m=512 k=512 n=512 density=1 uniform, 4 point(s)
+group 2/4: spmm_simd8 m=2048 k=2048 n=64 density=0.01 uniform, 6 point(s)
+group 3/4: gemm_simd m=1024 k=1024 n=1024 density=1 uniform, 6 point(s)
+group 4/4: spmm_simd8 m=2048 k=2048 n=512 density=0.01 uniform, 6 point(s)
+a2bench: done

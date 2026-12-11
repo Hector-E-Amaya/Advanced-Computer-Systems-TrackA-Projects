@@ -13,7 +13,7 @@ MP = os.path.join(HERE, "..", "scripts", "make_plans.py")
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import make_plans as mp  # noqa: E402
 
-FIELDS = ["exp", "kernel", "threads", "m", "k", "n", "density", "structure", "tile", "ns_per_call"]
+FIELDS = ["exp", "kernel", "threads", "m", "k", "n", "density", "structure", "tile", "ns_per_call", "busy_flag"]
 results = []
 
 
@@ -30,9 +30,9 @@ def write_csv(path, rows):
             w.writerow(r)
 
 
-def row(exp, kern, t, m, k, n, d, tile, ns, st="uniform"):
+def row(exp, kern, t, m, k, n, d, tile, ns, st="uniform", fl=0):
     return dict(exp=exp, kernel=kern, threads=t, m=m, k=k, n=n, density=d, structure=st, tile=tile,
-                ns_per_call=ns)
+                ns_per_call=ns, busy_flag=fl)
 
 
 def parse_plan(path):
@@ -104,6 +104,50 @@ def main():
     write_csv(mc, rows)
     subprocess.run([sys.executable, MP, "refine", mc, rp], check=True)
     check(parse_plan(rp) == [], "R5: no sign change, no refinement points")
+
+    # gate G2-1 rerun plan: exactly the all-flagged points, plan lines unchanged, in plan order
+    raw = os.path.join(tmp, "raw")
+    os.mkdir(raw)
+    with open(os.path.join(raw, "main.plan"), "w") as f:
+        f.write("# c\nE3 gemm_simd 1 2048 2048 64 0.1 uniform 96:1024:256\nE3 spmm_simd16 1 2048 2048 64 0.1 uniform\n"
+                "E6 peak_fma 4 - - - - -\nE6 bw_read 1 128 - - - -\n")
+    write_csv(os.path.join(raw, "main.csv"), [
+        row("E3", "gemm_simd", 1, 2048, 2048, 64, 0.1, "96:1024:256", 5, fl=1),
+        row("E3", "gemm_simd", 1, 2048, 2048, 64, 0.1, "96:1024:256", 5, fl=0),   # partly flagged
+        row("E3", "spmm_simd16", 1, 2048, 2048, 64, 0.1, "-", 5, fl=1),
+        row("E6", "peak_fma", 4, 0, 0, 0, 0, "-", 5, st="-", fl=1),
+        row("E6", "bw_read", 1, 128, 0, 0, 0, "-", 5, st="-", fl=0)])
+    rr = os.path.join(raw, "rerun.plan")
+    subprocess.run([sys.executable, MP, "rerun", raw, rr], check=True)
+    got = [" ".join(p) for p in parse_plan(rr)]
+    check(got == ["E3 spmm_simd16 1 2048 2048 64 0.1 uniform", "E6 peak_fma 4 - - - - -"],
+          f"G2-1 rerun plan: all-flagged points only, probes matched, plan order ({got})")
+    with open(os.path.join(raw, "main.plan"), "w") as f:
+        f.write("E3 gemm_simd 1 2048 2048 64 0.1 uniform 96:1024:256\n")
+    bad = subprocess.run([sys.executable, MP, "rerun", raw, rr], capture_output=True)
+    check(bad.returncode != 0, "G2-1: a load-hit point missing from the plan is an error")
+
+    # refine2: the rerun moves one dense point and creates a sign change; only new lines
+    rows = []
+    for d in mp.DENSITIES:
+        rows.append(row("E3", "gemm_simd", 1, 2048, 2048, 64, d, "96:1024:256", 100))
+        rows.append(row("E3", "spmm_simd16", 1, 2048, 2048, 64, d, "-", 10 if d <= 0.05 else 200))
+    rows[2 * mp.DENSITIES.index(0.05)]["ns_per_call"] = 5   # dense at 0.05 load-hit: 5, so sparse(10) > dense there
+    write_csv(os.path.join(raw, "main.csv"), rows)
+    write_csv(os.path.join(raw, "rerun.csv"), [row("E3", "gemm_simd", 1, 2048, 2048, 64, 0.05, "96:1024:256", 100)])
+    subprocess.run([sys.executable, MP, "refine", os.path.join(raw, "main.csv"), os.path.join(raw, "refine.plan")],
+                   check=True)
+    r2 = os.path.join(raw, "refine2.plan")
+    subprocess.run([sys.executable, MP, "refine2", raw, r2], check=True)
+    old = {" ".join(p) for p in parse_plan(os.path.join(raw, "refine.plan"))}
+    new = parse_plan(r2)
+    ds = sorted({float(p[6]) for p in new})
+    check(len(new) == 10 and all(0.05 < d < 0.1 for d in ds) and not ({" ".join(p) for p in new} & old),
+          f"G2-1 refine2: R5 on merged medians, only lines refine.plan lacks ({len(new)} new, {len(old)} old)")
+    with open(os.path.join(raw, "refine.plan"), "a") as f:
+        f.write("\n".join(" ".join(p) for p in new) + "\n")
+    subprocess.run([sys.executable, MP, "refine2", raw, r2], check=True)
+    check(parse_plan(r2) == [], "G2-1 refine2: nothing new -> comment only")
 
     print(f"test_make_plans: {sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1

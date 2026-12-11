@@ -1,0 +1,4 @@
+gemm_simd_tile 48:1024:256
+gemm_tiled_tile 8:1024:256
+spmm_n512 spmm_simd16
+spmm_n64 spmm_simd16

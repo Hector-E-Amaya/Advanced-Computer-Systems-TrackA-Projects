@@ -1,0 +1,23 @@
+# Stage 1 (E7): tuning and layout, 1 thread
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 96:1024:256
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 48:1024:256
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 192:1024:256
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 96:1024:128
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 96:1024:512
+E7_gemm_tile gemm_simd 1 1024 1024 1024 1 uniform 96:4096:256
+E7_tiled_tile gemm_tiled 1 512 512 512 1 uniform 32:256:64
+E7_tiled_tile gemm_tiled 1 512 512 512 1 uniform 16:128:32
+E7_tiled_tile gemm_tiled 1 512 512 512 1 uniform 64:512:128
+E7_tiled_tile gemm_tiled 1 512 512 512 1 uniform 8:1024:256
+E7_spmm_width spmm_simd8 1 2048 2048 64 0.01 uniform
+E7_spmm_width spmm_simd16 1 2048 2048 64 0.01 uniform
+E7_spmm_width spmm_simd32 1 2048 2048 64 0.01 uniform
+E7_layout spmm_scalar 1 2048 2048 64 0.01 uniform
+E7_layout spmm_scalar_cm 1 2048 2048 64 0.01 uniform
+E7_layout spmm_gather_cm 1 2048 2048 64 0.01 uniform
+E7_spmm_width spmm_simd8 1 2048 2048 512 0.01 uniform
+E7_spmm_width spmm_simd16 1 2048 2048 512 0.01 uniform
+E7_spmm_width spmm_simd32 1 2048 2048 512 0.01 uniform
+E7_layout spmm_scalar 1 2048 2048 512 0.01 uniform
+E7_layout spmm_scalar_cm 1 2048 2048 512 0.01 uniform
+E7_layout spmm_gather_cm 1 2048 2048 512 0.01 uniform

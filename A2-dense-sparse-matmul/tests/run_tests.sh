@@ -12,7 +12,8 @@
 #   4. a2bench: argument errors, CSV header and invariants, append, seed
 #      determinism, estimate, and a wrong kernel stops the run (exit 3, no
 #      row)
-#   5. test_make_plans.py: the stage rules R4 and R5
+#   5. test_make_plans.py: the stage rules R4 and R5 and the G2-1 rerun
+#      plans; test_process.py: R1, R6, R7 and the G2-1 replacement
 #   6. mutants: each deliberate bug is built and must make test_a2 fail
 #
 # Prints PASS/FAIL per check and "run_tests: N/N passed"; exit 1 on any
@@ -157,6 +158,10 @@ expect "a wrong kernel (MUTANT_ROWPTR_OFF) stops a2bench before timing: exit $rc
 rc=$?
 expect "test_make_plans.py ($(tail -n 1 "$TMPD/mp.out"))" "$rc"
 grep '^FAIL' "$TMPD/mp.out"
+"$PY" "$A2/tests/test_process.py" >"$TMPD/pr.out"
+rc=$?
+expect "test_process.py ($(tail -n 1 "$TMPD/pr.out"))" "$rc"
+grep '^FAIL' "$TMPD/pr.out"
 
 # ---- mutants ----
 for m in ROWPTR_OFF DROP_REMAINDER THREAD_GAP NO_AFFINITY; do

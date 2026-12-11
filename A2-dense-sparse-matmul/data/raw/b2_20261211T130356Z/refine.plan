@@ -1,0 +1,56 @@
+# Stage 3: crossover refinement (rule R5)
+# m=2048 n=64 threads=1: sign change between 0.2 and 0.5
+E3R gemm_simd 1 2048 2048 64 0.232999 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 64 0.232999 uniform
+E3R gemm_simd 1 2048 2048 64 0.271442 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 64 0.271442 uniform
+E3R gemm_simd 1 2048 2048 64 0.316228 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 64 0.316228 uniform
+E3R gemm_simd 1 2048 2048 64 0.368403 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 64 0.368403 uniform
+E3R gemm_simd 1 2048 2048 64 0.429187 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 64 0.429187 uniform
+# m=2048 n=64 threads=4: sign change between 0.5 and 1
+E3R gemm_simd 4 2048 2048 64 0.561231 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.561231 uniform
+E3R gemm_simd 4 2048 2048 64 0.629961 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.629961 uniform
+E3R gemm_simd 4 2048 2048 64 0.707107 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.707107 uniform
+E3R gemm_simd 4 2048 2048 64 0.793701 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.793701 uniform
+E3R gemm_simd 4 2048 2048 64 0.890899 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 64 0.890899 uniform
+# m=2048 n=512 threads=1: sign change between 0.1 and 0.2
+E3R gemm_simd 1 2048 2048 512 0.112246 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 512 0.112246 uniform
+E3R gemm_simd 1 2048 2048 512 0.125992 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 512 0.125992 uniform
+E3R gemm_simd 1 2048 2048 512 0.141421 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 512 0.141421 uniform
+E3R gemm_simd 1 2048 2048 512 0.15874 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 512 0.15874 uniform
+E3R gemm_simd 1 2048 2048 512 0.17818 uniform 48:1024:256
+E3R spmm_simd16 1 2048 2048 512 0.17818 uniform
+# m=2048 n=512 threads=4: sign change between 0.2 and 0.5
+E3R gemm_simd 4 2048 2048 512 0.232999 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 512 0.232999 uniform
+E3R gemm_simd 4 2048 2048 512 0.271442 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 512 0.271442 uniform
+E3R gemm_simd 4 2048 2048 512 0.316228 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 512 0.316228 uniform
+E3R gemm_simd 4 2048 2048 512 0.368403 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 512 0.368403 uniform
+E3R gemm_simd 4 2048 2048 512 0.429187 uniform 48:1024:256
+E3R spmm_simd16 4 2048 2048 512 0.429187 uniform
+# m=4096 n=512 threads=4: sign change between 0.1 and 0.2
+E3R gemm_simd 4 4096 4096 512 0.112246 uniform 48:1024:256
+E3R spmm_simd16 4 4096 4096 512 0.112246 uniform
+E3R gemm_simd 4 4096 4096 512 0.125992 uniform 48:1024:256
+E3R spmm_simd16 4 4096 4096 512 0.125992 uniform
+E3R gemm_simd 4 4096 4096 512 0.141421 uniform 48:1024:256
+E3R spmm_simd16 4 4096 4096 512 0.141421 uniform
+E3R gemm_simd 4 4096 4096 512 0.15874 uniform 48:1024:256
+E3R spmm_simd16 4 4096 4096 512 0.15874 uniform
+E3R gemm_simd 4 4096 4096 512 0.17818 uniform 48:1024:256
+E3R spmm_simd16 4 4096 4096 512 0.17818 uniform

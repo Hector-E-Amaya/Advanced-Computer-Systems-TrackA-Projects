@@ -47,3 +47,36 @@ its verdict. Entries where the AI was wrong stay in the log.
   one complete block that obeys the spread rule (checked with the same
   `csvck`), under the one header. Nothing was committed or measured with
   the faulty check.
+
+### Batch 2: measurement run and correction gate (2026-12-11)
+
+- Run `data/raw/b2_20261211T130356Z` (commit 916fdab, seed 2002): tune 22,
+  main 207, refine 50 points in about 9 minutes, started by the AI through
+  the remote session while the laptop was otherwise idle (the session's own
+  load is a stated caveat). Gate checks on every row: 0 migrated, 0 below
+  the minimum time, every point validated (max err/bound 0.99 <= 1), plan
+  lines and CSV points match one to one, the refine plan is reproduced
+  from main.csv.
+- **G2-1 (gate finding: load episodes).** Dense time should not depend on
+  the density of the matrix it is fed (E3 feeds the same shapes). Within
+  each dense series, the 38 points with at least one unflagged repetition
+  sit at 1.00 +- 0.03 of the series median (max 1.12); the 12 points whose
+  repetitions were *all* busy-flagged sit at 1.29 +- 0.21 (max 1.60, e.g.
+  4 threads, 2048, N = 64 at 50%: 1.60). The slowdowns come in whole
+  groups (one input's points run back to back), so they are background
+  load episodes during those groups, not density. Left in, they would
+  have made H5 (dense time flat across density, max/min 1.63) and the
+  4-thread d* values measure the laptop's background, not the kernels.
+  44 of 207 main points (and 0 of 50 refine points) are load-hit.
+  Rule fixed before the rerun, without looking at any rerun result:
+  every load-hit point (all repetitions flagged) is measured once more
+  with the same plan line, seed and code (`scripts/rerun_flagged.sh`,
+  after the same quiet-machine check); the rerun replaces the original
+  point whatever it shows; both are kept in `g2_rerun.csv`; R5 is applied
+  again to the merged medians and any new refinement lines are run
+  (`refine2`). A point flagged again in the rerun stays in and is named
+  in the report; the unflagged-only verdicts (R7) remain the check on
+  load sensitivity. Tests: `test_make_plans.py` (rerun and refine2 plans)
+  and `test_process.py` (replacement only of all-flagged points, refusal
+  of a rerun that covers other points); the full path ran in the
+  container on a copy of the run.
