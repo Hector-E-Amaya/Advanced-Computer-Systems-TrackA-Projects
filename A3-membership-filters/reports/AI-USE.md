@@ -1,0 +1,67 @@
+# A3 AI-use log
+
+A running log of what the AI (Claude) did, what was independently tested
+or changed, the decisions Hector made, and every concern Hector raised
+with its verdict. Entries where the AI was wrong stay in the log.
+
+## Decisions (Hector)
+
+| # | Date | Decision |
+| --- | --- | --- |
+| D1 | 2026-12-11 | "progress as far as you can regardless of my input ... for A2 then so on for the others", while keeping every established standard. The A3 overview is therefore logged and followed without a separate approval; Hector can push back on any of it afterwards. |
+
+## Concerns (Hector)
+
+None yet.
+
+## What the AI did, and how it was checked
+
+### Batch 1: filters and tests (2026-12-11, in progress)
+
+- Wrote `src/filters.c` (blocked Bloom, XOR 8/16, cuckoo 8/12/16 with a
+  victim stash and delete) and `tests/test_a3.c`. The FPR of every filter
+  is tested against its model on an independent negative set (bound:
+  5 standard deviations plus 5%), and false negatives must be zero.
+- **B3-1 (AI design bug, caught by the FPR test).** The Bloom filter first
+  chose its k bits by double hashing, (a + i * step) mod 512. Two keys in
+  one block with the same (a, step) share all k bits; at a 0.1% target
+  this measured FPR 0.00222 against the model's 0.00100 (2.2x; checked
+  again afterwards with a standalone copy of the old code).
+- **B3-2 (AI wrong diagnosis).** After the first fix the FPR was still 28%
+  high (0.00128). The AI blamed the textbook in-block formula and replaced
+  it with an exact one (inclusion-exclusion over the distinct query
+  positions). The exact model differs from the textbook one by only 2%
+  (0.00100 vs 0.00098), so that was not the cause. The exact model is kept
+  because it is the correct one. Checked against a Monte Carlo simulation
+  of one block (2,000,000 trials, numpy): 300 bits set, k = 9: exact
+  0.000683, simulated 0.000682; 100 set, k = 4: exact 0.000999, simulated
+  0.000969 (1.3 standard errors). A first, 200,000-trial simulation gave
+  0.000805 and 0.001125, about 2 standard errors high; the larger run
+  shows that was chance, and the AI does not use the small run as evidence.
+- **B3-3 (AI bug, the real cause).** The fix drew 9-bit slices from a hash
+  word and, after 7 slices, re-hashed the used-up word, which by then was
+  0 or 1. Positions 8 and up were therefore the same for every key. With
+  fresh words (hash of h2 + round) the 0.1% filter measures 0.00097
+  against the model's 0.00100.
+- Before any A3 data: rule R9 added to HYPOTHESES.md from A2's gate
+  finding G2-1 (points whose repetitions are all busy-flagged were
+  background-load episodes, 1.29x slow on average). `run_batch2.sh`
+  reruns such points at the end of the same run; `make_plans.py rerun`
+  selects them (tests/test_make_plans.py, 3 checks).
+- **B3-4 (AI bug, found by reading the container smoke data before any
+  laptop run).** The sizes were written as 0.95 x 2^p rounded to the
+  nearest key: 3,984,589 and 7,969,178. Both are above 0.95 x 2^p, so
+  N / 0.95 needs one slot more than 2^p and the power-of-two cuckoo table
+  doubled: the smoke data showed cuckoo8 at N3 with load 0.475 and 16.84
+  bits per entry instead of 0.95 and 8.42. Every cuckoo result at N2 and
+  N3 would have been at half load, against R6 and H2. Fixed: N =
+  floor(0.95 x 2^p) = 996,147; 3,984,588; 7,969,177. New check in
+  `run_tests.sh`: the 8-bit cuckoo built at every planned size has load
+  0.949-0.95 and BPE < 8.43; negative control: 7,969,178 gives 0.475 and
+  16.84, and the check fails.
+- **T3-1 (AI test bug, found on the laptop by the remote session).**
+  `test_a3.c` declared its report function with
+  `format(printf, 2, 3)`; on MinGW-w64 that checks against the Microsoft
+  printf, which rejects `%zu`, so the laptop build failed under -Werror
+  (the container's gcc accepted it). Fixed with `format(gnu_printf, 2, 3)`,
+  matching the C11 stdio the build uses.
