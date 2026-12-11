@@ -2,8 +2,9 @@
 # run_batch2.sh [--check] - the whole A3 measurement run, into a new folder
 # data/raw/b2_<UTC time>/ (never overwrites). Git Bash on the test laptop,
 # no elevation needed. Same pre-checks as A2's run_batch2.sh:
-#   - nothing under A3-membership-filters/ modified or untracked, and no
-#     tracked file modified anywhere (the commit is recorded with the data),
+#   - no tracked file modified anywhere, and nothing modified or untracked
+#     under src/, scripts/ or tests/ (the commit is recorded with the data;
+#     untracked files elsewhere, such as env.txt, are allowed),
 #   - AC power,
 #   - total CPU load under 30% in 3 consecutive 2 s samples, retried every
 #     60 s for at most 10 minutes, then a loud error.

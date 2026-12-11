@@ -154,10 +154,15 @@ expect "make_plans rerun: exactly the all-flagged point" $?
 if [ "$quick" = 0 ]; then
   for m in STRIPE_BY_KEY FIND_UNLOCKED CHECK_THEN_ACT COUNT_PLAIN ERASE_NO_COUNT; do
     bash "$A4/scripts/build.sh" "$B/mut_$m" "-DMUTANT_$m" >/dev/null 2>&1 || { no "mutant $m builds"; continue; }
-    timeout 600 "$B/mut_$m/test_a4$exe" >"$T/mut_$m.out" 2>&1
+    # caught = a failing check (exit 1 with a FAIL line); a timeout or a
+    # crash does not count. --stop-on-fail ends the run at the first FAIL.
+    timeout 900 "$B/mut_$m/test_a4$exe" --stop-on-fail >"$T/mut_$m.out" 2>&1
     rc=$?
-    [ "$rc" != 0 ]
-    expect "mutant $m caught (exit $rc, $(grep -c 'FAIL' "$T/mut_$m.out") failing checks)" $?
+    nf=$(grep -c '^FAIL' "$T/mut_$m.out")
+    first=$(grep -m 1 '^FAIL' "$T/mut_$m.out")
+    [ "$rc" = 1 ] && [ "$nf" -ge 1 ]
+    st=$?   # captured before any other command can overwrite $?
+    expect "mutant $m caught (exit $rc: ${first:-no failing check}; last line: $(tail -n 1 "$T/mut_$m.out"))" $st
   done
   if [ "$linux" = 1 ]; then
     if bash "$A4/scripts/build.sh" "$B/tsan" -fsanitize=thread -O1 >/dev/null 2>&1; then
@@ -167,7 +172,8 @@ if [ "$quick" = 0 ]; then
       TSAN_OPTIONS="detect_deadlocks=0 halt_on_error=0" "$B/tsan/test_a4" --quick >"$T/tsan.out" 2>&1
       rc=$?
       [ "$rc" = 0 ] && ! grep -q "WARNING: ThreadSanitizer" "$T/tsan.out"
-      expect "ThreadSanitizer: stress tests clean ($(tail -n 1 "$T/tsan.out"))" $?
+      st=$?
+      expect "ThreadSanitizer: stress tests clean ($(tail -n 1 "$T/tsan.out"))" $st
       for m in FIND_UNLOCKED STRIPE_BY_KEY; do
         bash "$A4/scripts/build.sh" "$B/tsan_$m" -fsanitize=thread -O1 "-DMUTANT_$m" >/dev/null 2>&1
         TSAN_OPTIONS="detect_deadlocks=0 halt_on_error=1" timeout 600 "$B/tsan_$m/test_a4" --quick >"$T/tsan_$m.out" 2>&1

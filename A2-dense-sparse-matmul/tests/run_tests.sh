@@ -169,8 +169,10 @@ for m in ROWPTR_OFF DROP_REMAINDER THREAD_GAP NO_AFFINITY; do
   if ! bash "$A2/scripts/build.sh" "$d" "-DMUTANT_$m" >/dev/null; then no "mutant $m builds"; continue; fi
   "$d/test_a2$exe" >"$TMPD/mut_$m.out"
   rc=$?
-  [ "$rc" != 0 ]
-  expect "mutant MUTANT_$m is caught ($(grep -c '^FAIL' "$TMPD/mut_$m.out") failing checks)" $?
+  nf=$(grep -c '^FAIL' "$TMPD/mut_$m.out")
+  [ "$rc" != 0 ] && [ "$nf" -ge 1 ]
+  st=$?   # captured first: a $(...) in expect's message would overwrite $?
+  expect "mutant MUTANT_$m is caught (exit $rc, $nf failing checks)" $st
 done
 
 echo "run_tests: $pass/$total passed"

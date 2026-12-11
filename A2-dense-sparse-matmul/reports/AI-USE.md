@@ -138,6 +138,7 @@ precision except:
 | A-1 | Report 4.6 said width 32 was the slowest at N = 512 "(0.97 of width 8's time)". That has the ratio backwards: width 32 takes 2.296 ms and width 8 takes 2.234 ms, so width 32 takes 1.03 times width 8's time. The verdict table ("8/32 time 0.97") and the verdict were right. | Reworded with both directions stated. |
 | A-2 | Report 4.1 said "SMT adds 13-25%" for sparse in general. That holds for the SIMD SpMM only; the scalar SpMM gains 1-7%. | The kernel is now named. Section 8 already said "SIMD SpMM". |
 | A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row; R8 and the limitations covered it. | Row added to report 2: Balanced plan, turbo hidden, not measured, efficiency against peak_fma at the same thread count. |
+| A-4 | Found during A4 testing: the mutant loop in `tests/run_tests.sh` built its message with `$(grep -c FAIL ...)` and then passed `$?`, which bash had already set to grep's status. The check therefore meant "the output has a FAIL line", not "the mutant exited non-zero". Every recorded mutant result still holds (each had failing checks, which is the stricter test), but the code did not do what it said. | Status saved before the message; caught now means exit non-zero and at least one FAIL line. Suite rerun in the cloud: all mutants caught. |
 
 PDF requirements map, checked: square and rectangular sizes, densities
 0.1-50% plus 100%, threads 1-8, row- and column-major B, dense tiling

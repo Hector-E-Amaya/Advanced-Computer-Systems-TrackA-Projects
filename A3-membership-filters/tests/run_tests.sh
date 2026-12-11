@@ -138,8 +138,10 @@ for m in BLOOM_ONE_BIT XOR_ASSIGN CUCKOO_ALT FP_LOST_BIT; do
   if ! bash "$A3/scripts/build.sh" "$d" "-DMUTANT_$m" >/dev/null; then no "mutant $m builds"; continue; fi
   "$d/test_a3$exe" >"$T/mut_$m.out"
   rc=$?
-  [ "$rc" != 0 ]
-  expect "mutant MUTANT_$m is caught ($(grep -c '^FAIL' "$T/mut_$m.out") failing checks)" $?
+  nf=$(grep -c '^FAIL' "$T/mut_$m.out")
+  [ "$rc" != 0 ] && [ "$nf" -ge 1 ]
+  st=$?   # captured first: a $(...) in expect's message would overwrite $?
+  expect "mutant MUTANT_$m is caught (exit $rc, $nf failing checks)" $st
 done
 echo "run_tests: $pass/$total passed"
 [ "$pass" = "$total" ]

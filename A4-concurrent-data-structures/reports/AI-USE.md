@@ -75,6 +75,21 @@ with its verdict. Entries where the AI was wrong stay in the log.
 - **T4-2 (test bug).** The runner-gate test computed a row count with
   `grep -c ... || echo 0`, which printed "0" twice when there were no
   rows, so the test failed on a correct runner. Fixed.
+- **T4-3 (AI bug in the test runner, found on the laptop).** The mutant
+  check was `[ "$rc" != 0 ]` followed by `expect "... $(grep -c FAIL ...)
+  ..." $?`. Bash expands the `$(...)` in the message before it reads `$?`,
+  so `$?` was grep's status: PASS meant "the output contains FAIL", not
+  "the mutant failed". The ThreadSanitizer-clean check had the same shape
+  (`$(tail ...)`), so it could never fail. On the laptop the full mutant
+  runs also hit the 600 s timeout (Windows runs the 400k-op stress far
+  slower), so two mutants showed as false FAILs. Fixed: the status is
+  saved before the message is built; a mutant counts as caught only by
+  a failing check (exit 1 and a FAIL line), never by a timeout;
+  `test_a4 --stop-on-fail` ends a mutant run at its first FAIL, and every
+  result line now prints its wall time. In the cloud all 5 mutants are
+  caught by a failing check (in 0-52 s) and the full suite passes 19/19.
+  The same `$?` pattern was in the A2 and A3 mutant loops and is fixed
+  there (see their AI-USE closing audits).
 - `src/a4bench.c`: plan-driven runner. Each repetition gets a fresh
   prefilled table, a pinned pool, a spin barrier and rdtsc per thread;
   the correctness gate runs after every repetition. `scripts/make_plans.py`

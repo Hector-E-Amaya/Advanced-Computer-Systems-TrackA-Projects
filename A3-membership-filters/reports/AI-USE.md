@@ -144,5 +144,6 @@ These are consistent and are not errors.
 | A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row. | Row added: Balanced plan, turbo hidden, frequency not fixed or measured. The same row was added to A2. |
 | A-4 | PDF common requirement 6 (negative/failure case): the cases were measured but not collected or labelled. | New report section 6b. |
 | A-5 | The xor8 timer note applied to the 0% negative point only: at 50% and 90% the timer p99 is 15 ns. | Wording made specific. |
+| A-6 | Found during A4 testing: the mutant loop in `tests/run_tests.sh` built its message with `$(grep -c FAIL ...)` and then passed `$?`, which bash had already set to grep's status. The check therefore meant "the output has a FAIL line", not "the mutant exited non-zero". Every recorded mutant result still holds (each had failing checks, which is the stricter test), but the code did not do what it said. | Status saved before the message; caught now means exit non-zero and at least one FAIL line. Suite rerun in the cloud: all mutants caught. |
 
 No verdict changes.

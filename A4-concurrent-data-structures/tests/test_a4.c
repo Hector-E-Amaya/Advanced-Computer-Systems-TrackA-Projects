@@ -20,7 +20,12 @@
  *   T8  ht_size from one thread while the others insert and erase: no
  *       deadlock (it takes every lock), and the result stays in range
  *
- *   test_a4 [--quick]    --quick: smaller stress (for Helgrind)
+ *   test_a4 [--quick] [--stop-on-fail]
+ *     --quick: smaller stress (for ThreadSanitizer)
+ *     --stop-on-fail: exit at the first failing test (mutant runs: a mutant
+ *       counts as caught only by a failing check, and this keeps the run
+ *       short on the slower Windows laptop)
+ * Each result line ends with the test's wall time in seconds.
  * Exit 0 if everything passes, 1 otherwise.
  */
 #include <stdatomic.h>
@@ -389,17 +394,33 @@ static int run_stress(const strat *st, int nthreads, int mode, uint64_t U, uint6
 
 int main(int argc, char **argv)
 {
-    int quick = argc > 1 && !strcmp(argv[1], "--quick");
+    int quick = 0, stop = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--quick"))
+            quick = 1;
+        else if (!strcmp(argv[i], "--stop-on-fail"))
+            stop = 1;
+        else {
+            fprintf(stderr, "usage: test_a4 [--quick] [--stop-on-fail]\n");
+            return 2;
+        }
+    }
     uint64_t ops = quick ? 20000 : 400000;
+    double hz = (double)plat_tick_hz();
 #define RUN(name, call)                                                                            \
     do {                                                                                          \
+        uint64_t t0_ = plat_ticks();                                                              \
         int rc_ = (call);                                                                         \
-        printf("%s %s\n", rc_ ? "FAIL" : "ok  ", name);                                           \
+        printf("%s %s (%.1f s)\n", rc_ ? "FAIL" : "ok  ", name, (double)(plat_ticks() - t0_) / hz); \
         if (rc_)                                                                                  \
             g_fail++;                                                                             \
         else                                                                                      \
             g_pass++;                                                                             \
         fflush(stdout);                                                                           \
+        if (rc_ && stop) {                                                                        \
+            printf("test_a4: stopped at the first failure (%d passed, %d failed)\n", g_pass, g_fail); \
+            return 1;                                                                             \
+        }                                                                                         \
     } while (0)
     if (!quick) {
         RUN("T1 bad configurations refused", t1_config());
