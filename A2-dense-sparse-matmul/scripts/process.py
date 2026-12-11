@@ -21,6 +21,9 @@ main/refine whose repetitions were all busy-flagged. OUT_DIR gets:
   e6_roofline.csv   model intensities (R9), achieved vs roof
   e7_tuning.csv     tile, width and layout candidates
   e8_conversion.csv conversion time, saving per multiply, payback
+  checks.csv      run-level checks: rows and points per stage, migrations,
+                  repetitions under the minimum time, the largest err/bound,
+                  flagged repetitions, spread
   verdicts.csv    H1-H11: measured values, verdict, and whether the verdict
                   changes with unflagged repetitions only (R7)
 
@@ -403,11 +406,26 @@ def main(argv):
     raw, outd = argv[1], argv[2]
     os.makedirs(outd, exist_ok=True)
     rows = read_rows(raw)
+    allrows = rows
     rows, g2 = apply_rerun(rows)
     pts = collect(rows)
     w = winners(raw)
     V, U = View(pts, False), View(pts, True)
     R = roofs(V)
+
+    ck = []
+    for stage in ("tune", "main", "refine", "rerun", "refine2"):
+        sr = [r for r in allrows if r["stage"] == stage]
+        if not sr:
+            continue
+        sp = collect(sr)
+        spreads = sorted((max(t for t, _ in p.ns) - min(t for t, _ in p.ns)) / p.med() for p in sp.values())
+        ck.append([stage, len(sr), len(sp), sum(r["migrated"] != "0" for r in sr),
+                   sum(r["min_time_ok"] != "1" for r in sr), max(float(r["max_err_ratio"]) for r in sr),
+                   sum(r["busy_flag"] == "1" for r in sr), sum(all(f for _, f in p.ns) for p in sp.values()),
+                   statistics.median(spreads), sum(x > 0.10 for x in spreads)])
+    write(os.path.join(outd, "checks.csv"), ("stage", "rows", "points", "migrated_rows", "rows_under_min_time",
+          "max_err_over_bound", "flagged_rows", "all_flagged_points", "median_spread", "points_spread_over_10pct"), ck)
 
     if g2 is not None:
         write(os.path.join(outd, "g2_rerun.csv"), KEYF + ("reps_before", "median_before", "reps_after",

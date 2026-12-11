@@ -80,3 +80,42 @@ its verdict. Entries where the AI was wrong stay in the log.
   and `test_process.py` (replacement only of all-flagged points, refusal
   of a rerun that covers other points); the full path ran in the
   container on a copy of the run.
+- G2-1 result (`data/processed/g2_rerun.csv`): the rerun ran 0.91x the
+  original median time (0.45-1.02x); 2 of the 44 points were all-flagged
+  again, among them the dense point (4 threads, N = 64, 0.1%) that alone
+  makes H5 fail. Under the rule fixed before the rerun it stays in, and
+  the report says so (section 4.2). refine2 added the bracket 0.2-0.5 for
+  4 threads, N = 64.
+- **G2-2 (gate finding: short repetitions).** One refine2 point (dense,
+  4 threads, N = 64, d = 42.9%) has 11 of 14 repetitions at 85-99 ms,
+  below the 100 ms minimum: its calibration ran during a slow interval,
+  so the call count came out low. Kept and reported (`checks.csv`, report
+  section 2): the timer resolves 100 ns, and the 100 ms minimum exists for
+  the busy logger's 15.6 ms tick. `process.py` now writes `checks.csv`
+  with the run-level checks per stage, so these numbers trace to a file.
+
+### Batch 3: analysis and report (2026-12-11)
+
+- `scripts/process.py` and `scripts/plots.py`; `tests/test_process.py`
+  reprocesses the raw data twice and compares the bytes with the committed
+  `data/processed/` (10/10 in the container; CRLF and LF raw files give the
+  same output).
+- **P-1 (AI plot error, caught when reviewing the figure).** The first
+  roofline plot drew only the DRAM roof and plotted low-density SpMM
+  points above it as ordinary points, which reads as kernels beating
+  their roof. H8 said such points would be reported as a traffic-model
+  problem, not plotted above the roof. Fixed: the measured L3 and L2 read
+  roofs are drawn at 1 thread, points above the DRAM roof are hollow and
+  labelled "inputs in cache", and the 4-thread panel says that no cache
+  roof was measured. Every hollow 1-thread point is under the L2 roof.
+- **Finding the AI did not expect (report 4.3).** At 100% density the
+  three E4 structures are the same full matrix, yet power-law took 1.39x
+  as long as uniform, with the unflagged median the same. This is a
+  cross-group run-condition effect that the busy logger does not see; the
+  report uses it to limit what E4 can claim instead of explaining it away.
+- Report claims were checked number by number against the processed
+  CSVs before commit; corrections made in that pass: the tile-tuning
+  gain (4%, first written as 8%), the count of power-law densities below
+  0.85x (5, first written as 4), the 4096 payback range (0.35, first
+  written as 0.36), and the roofline statement (under the L2 roof, not
+  all under the L3 roof).

@@ -1,0 +1,6 @@
+stage,rows,points,migrated_rows,rows_under_min_time,max_err_over_bound,flagged_rows,all_flagged_points,median_spread,points_spread_over_10pct
+tune,154,22,0,0,0.1879,30,0,0.02125,0
+main,2051,207,0,0,0.9903,886,44,0.08095,86
+refine,469,50,0,0,0.0121,108,0,0.05825,17
+rerun,406,44,0,0,0.9903,202,2,0.06186,14
+refine2,112,10,0,11,0.007986,30,0,0.1736,6

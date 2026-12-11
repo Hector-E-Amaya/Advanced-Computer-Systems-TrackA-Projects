@@ -88,29 +88,40 @@ def e2(d, out):
 
 
 def roofline(d, out):
+    """Compulsory-traffic model intensity (R9) against measured GFLOP/s. Roofs
+    are measured: peak_fma and bw_read at 128 MiB (DRAM); at 1 thread also
+    bw_read at 4 MiB (L3) and 1 MiB (L2). An SpMM point above the DRAM roof
+    has its inputs in cache, so that roof does not bind there (H8): it is
+    drawn hollow, not as a kernel beating its roof."""
     r = rows(d, "e6_roofline.csv")
     roofs = {(x["roof"], x["threads"], x["size_mib"]): num(x["value"]) for x in rows(d, "roofs.csv")}
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
     for ax, t in zip(axes, ("1", "4")):
-        pk, bw = roofs.get(("peak_fma", t, "")), roofs.get(("bw_read", t, "128"))
-        if pk and bw:
-            ax.plot([0.05, pk / bw, 2000], [0.05 * bw, pk, pk], color=INK, linewidth=1.5,
-                    label=f"measured roof: {pk:.0f} GFLOP/s, DRAM read {bw:.1f} GB/s")
+        pk = roofs.get(("peak_fma", t, ""))
+        levels = [("128", "DRAM", INK, "-")] + ([("4", "L3", INK2, "--"), ("1", "L2", INK2, ":")] if t == "1" else [])
+        for mib, name, col, ls in levels:
+            bw = roofs.get(("bw_read", t, mib))
+            if pk and bw:
+                ax.plot([0.05, pk / bw, 2000], [0.05 * bw, pk, pk], color=col, linewidth=1.2, linestyle=ls,
+                        label=f"measured roof: {pk:.0f} GFLOP/s, {name} read {bw:.1f} GB/s")
         s = [x for x in r if x["threads"] == t]
         for i, (lab, f) in enumerate((("dense gemm_simd", lambda x: x["kernel"] == "gemm_simd"),
-                                      ("CSR SpMM (compulsory model)", lambda x: x["kernel"].startswith("spmm")))):
-            v = [x for x in s if f(x)]
+                                      ("CSR SpMM", lambda x: x["kernel"].startswith("spmm")))):
+            v = [x for x in s if f(x) and num(x["fraction_of_roof"]) is not None and num(x["fraction_of_roof"]) <= 1]
             ax.scatter([float(x["ai_compulsory_model"]) for x in v], [float(x["gflops_exec"]) for x in v],
                        s=14, color=C[i], label=lab, zorder=3, edgecolors="white", linewidths=0.5)
-        v = [x for x in s if x["kernel"].startswith("spmm") and num(x["ai_noreuse_model"])]
-        ax.scatter([float(x["ai_noreuse_model"]) for x in v], [float(x["gflops_exec"]) for x in v],
-                   s=14, color=C[1], marker="x", label="CSR SpMM (no-reuse model)", zorder=3)
+            v = [x for x in s if f(x) and num(x["fraction_of_roof"]) is not None and num(x["fraction_of_roof"]) > 1]
+            if v:
+                ax.scatter([float(x["ai_compulsory_model"]) for x in v], [float(x["gflops_exec"]) for x in v],
+                           s=16, facecolors="none", edgecolors=C[i], linewidths=1, zorder=3,
+                           label=f"{lab}, above the DRAM roof (inputs in cache)")
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlim(0.05, 2000)
-        ax.set_title(f"{t} thread{'s' if t != '1' else ''}", fontsize=9)
-        ax.set_xlabel("arithmetic intensity (FLOP/byte, model)")
-        ax.legend(fontsize=7, loc="lower right")
+        ax.set_title(f"{t} thread{'s' if t != '1' else ''}" + ("" if t == "1" else " (no cache roofs measured)"),
+                     fontsize=9)
+        ax.set_xlabel("arithmetic intensity (FLOP/byte, compulsory-traffic model)")
+        ax.legend(fontsize=6.5, loc="lower right")
     axes[0].set_ylabel("achieved GFLOP/s (measured)")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "roofline.png"))

@@ -1,0 +1,11 @@
+roof,threads,size_mib,value,unit
+peak_fma,1,,117.3,GFLOP/s
+peak_fma,2,,224.8,GFLOP/s
+peak_fma,4,,396,GFLOP/s
+peak_fma,8,,372.3,GFLOP/s
+bw_read,1,1,114.8,GB/s
+bw_read,1,4,51.23,GB/s
+bw_read,1,128,19.88,GB/s
+bw_read,4,128,23.92,GB/s
+bw_triad,1,192,15.43,GB/s
+bw_triad,4,192,15.22,GB/s
