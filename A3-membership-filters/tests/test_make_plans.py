@@ -25,6 +25,7 @@ def lines(path):
 tmp = tempfile.mkdtemp()
 pl = os.path.join(tmp, "a.plan")
 subprocess.run([sys.executable, MP, pl], check=True)
+subprocess.run([sys.executable, MP, os.path.join(tmp, "full.plan")], check=True)
 check(len(lines(pl)) == 163 and all(len(ln.split()) == 7 for ln in lines(pl)), "plan: 163 points, 7 fields")
 
 with open(pl, "w") as f:
@@ -49,5 +50,15 @@ with open(cp, "a", newline="") as f:
     csv.writer(f).writerow(("E3", "lookup", "xor", "16", "996147", "0", "1", "0"))
 bad = subprocess.run([sys.executable, MP, "rerun", cp, pl, rp], capture_output=True)
 check(bad.returncode != 0, "R9: a CSV point that is not in the plan is an error")
+mp = os.path.join(tmp, "mid.plan")
+subprocess.run([sys.executable, MP, "mid", mp], check=True)
+mid = lines(mp)
+main = lines(os.path.join(tmp, "full.plan"))
+check(len(mid) == 56 and all(ln.split()[4] == "3984588" for ln in mid)
+      and {(ln.split()[0], ln.split()[1]) for ln in mid} == {("E6", "build"), ("E3", "lookup"), ("E3", "latency")},
+      "mid: 56 points, all at N2 = 3984588, E6 build and E3 lookup/latency only")
+as_n3 = [ln.replace(" 3984588 ", " 7969177 ") for ln in mid]
+check([ln for ln in main if ln in set(as_n3)] == as_n3,
+      "mid: the same lines, in the same order, as the main plan's N3 E3/E6 points")
 print(f"test_make_plans: {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)

@@ -17,12 +17,17 @@ nearest sizes at equal cuckoo load (A3 HYPOTHESES, R6).
       gate finding B3-6: the E6 build lines of RUN.plan, unchanged and in
       order, to be measured again with the parameter search out of the
       timed region (scripts/rerun_build.sh).
+  python3 make_plans.py mid OUT.plan
+      the middle-size extension (scripts/run_mid.sh): the E6 build and E3
+      lookup and latency points at N2 = 3,984,588, which the main plan
+      measured at N1 and N3 only. Same line format and order per filter
+      as the main plan (build, then lookup and latency per negative share).
 """
 import csv
 import sys
 
 N = [int(0.95 * 2 ** p) for p in (20, 22, 23)]  # 996147, 3984588, 7969177
-SMALL, BIG = N[0], N[2]
+SMALL, MID, BIG = N[0], N[1], N[2]
 CONFIGS = [("bloom", "0.05"), ("bloom", "0.01"), ("bloom", "0.001"), ("xor", "8"), ("xor", "16"),
            ("cuckoo", "8"), ("cuckoo", "12"), ("cuckoo", "16")]
 NEG = ["0", "0.5", "0.9"]
@@ -42,6 +47,16 @@ def plan():
             L.append(f"E5 lookup {f} {p} {BIG} 0.5 {t}")
     for p in ("8", "12", "16"):
         L.append(f"E4 insdel cuckoo {p} {1 << 22} 0 1")
+    return L
+
+
+def mid_plan():
+    L = ["# A3 middle-size extension: E3 and E6 at N2 = %d" % MID]
+    for f, p in CONFIGS:
+        L.append(f"E6 build {f} {p} {MID} 0 1")
+        for neg in NEG:
+            L.append(f"E3 lookup {f} {p} {MID} {neg} 1")
+            L.append(f"E3 latency {f} {p} {MID} {neg} 1")
     return L
 
 
@@ -78,6 +93,8 @@ def write(path, lines):
 if __name__ == "__main__":
     if len(sys.argv) == 2:
         write(sys.argv[1], plan())
+    elif len(sys.argv) == 3 and sys.argv[1] == "mid":
+        write(sys.argv[2], mid_plan())
     elif len(sys.argv) == 4 and sys.argv[1] == "build":
         with open(sys.argv[2]) as f:
             ls = [ln.strip() for ln in f if ln.split()[:2] == ["E6", "build"]]
