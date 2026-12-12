@@ -16,7 +16,7 @@ case "$(uname -s)" in
   *) exe=; PLAT="$S/plat_posix.c"; LIBS=(-lm -lpthread) ;;
 esac
 mkdir -p "$OUT"
-"$CC" "${CFLAGS[@]}" "$A4/tests/test_a4.c" "$S/ht.c" "$PLAT" -o "$OUT/test_a4$exe" "${LIBS[@]}"
+"$CC" "${CFLAGS[@]}" "$A4/src/test_a4.c" "$S/ht.c" "$PLAT" -o "$OUT/test_a4$exe" "${LIBS[@]}"
 if [ -f "$S/a4bench.c" ]; then
   "$CC" "${CFLAGS[@]}" "$S/a4bench.c" "$S/ht.c" "$S/pool.c" "$PLAT" -o "$OUT/a4bench$exe" "${LIBS[@]}"
 fi

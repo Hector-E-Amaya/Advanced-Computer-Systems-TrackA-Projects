@@ -5,7 +5,7 @@
 # plat_posix.c. EXTRA_CFLAGs go to every file, e.g. -DMUTANT_ROWPTR_OFF.
 #
 # scalar.c is compiled with the auto-vectorizers off, so the scalar kernels
-# stay scalar (tests/run_tests.sh checks the generated code). Everything is
+# stay scalar (scripts/test.sh checks the generated code). Everything is
 # compiled for AVX2 + FMA explicitly (not -march=native), so the laptop and
 # any test machine build the same instructions.
 set -euo pipefail
@@ -28,7 +28,7 @@ for f in simd matrix pool job; do
 done
 "$CC" "${CFLAGS[@]}" -c "$PLAT" -o "$o/plat.o"
 OBJS=("$o/scalar.o" "$o/simd.o" "$o/matrix.o" "$o/pool.o" "$o/job.o" "$o/plat.o")
-"$CC" "${CFLAGS[@]}" "$A2/tests/test_a2.c" "${OBJS[@]}" -o "$OUT/test_a2$exe" "${LIBS[@]}"
+"$CC" "${CFLAGS[@]}" "$A2/src/test_a2.c" "${OBJS[@]}" -o "$OUT/test_a2$exe" "${LIBS[@]}"
 if [ -f "$S/a2bench.c" ]; then
   "$CC" "${CFLAGS[@]}" "$S/a2bench.c" "${OBJS[@]}" -o "$OUT/a2bench$exe" "${LIBS[@]}"
 fi

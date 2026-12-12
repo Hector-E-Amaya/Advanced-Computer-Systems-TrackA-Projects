@@ -1,0 +1,7 @@
+# Build output; rebuilt by scripts/build.sh.
+build/
+*.exe
+*.o
+# Python caches
+__pycache__/
+*.pyc

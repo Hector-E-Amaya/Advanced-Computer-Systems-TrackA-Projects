@@ -1,5 +1,5 @@
 /* chase.c - see chase.h. Portable C11; mutants are compile-time flags used
- * only by tests/run_tests.sh to prove the tests catch these faults. */
+ * only by scripts/test.sh to prove the tests catch these faults. */
 #include "chase.h"
 
 #include <stdlib.h>

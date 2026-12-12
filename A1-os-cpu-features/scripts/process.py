@@ -6,7 +6,7 @@ Usage: python scripts/process.py [A1_DIR]   (default: the folder above scripts/)
 Reads data/raw/b2_*/ (a1bench sweeps) and data/raw/vt_*/ (VTune reports),
 writes data/processed/*.csv. Standard library only, no randomness, fixed
 number formats and sorted output, so the same raw data always gives the
-same bytes (HYPOTHESES.md rule 11; tests/test_process.sh checks it).
+same bytes (HYPOTHESES.md rule 11; scripts/test_process.sh checks it).
 
 Rules applied (HYPOTHESES.md):
   rule 2  warm-up rows are dropped; the median of the 11 timed repetitions is

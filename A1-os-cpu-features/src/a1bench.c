@@ -31,7 +31,7 @@
  * The co-runner runs the same kernel and config on its own buffer.
  *
  * Exit status: 0 success, 1 runtime failure (nothing written), 2 bad
- * arguments. Mutant MUTANT_NO_CORUNNER is used only by tests/run_tests.sh.
+ * arguments. Mutant MUTANT_NO_CORUNNER is used only by scripts/test.sh.
  */
 #define WIN32_LEAN_AND_MEAN
 #include "chase.h"

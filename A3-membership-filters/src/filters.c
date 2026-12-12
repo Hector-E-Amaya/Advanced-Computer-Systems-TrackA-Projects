@@ -1,7 +1,7 @@
 /*
  * filters.c - see filters.h.
  *
- * Mutants (each must be caught by tests/test_a3.c):
+ * Mutants (each must be caught by src/test_a3.c):
  *   MUTANT_BLOOM_ONE_BIT  every key sets the same bit k times, so
  *                         the FPR is far above the model
  *   MUTANT_XOR_ASSIGN     XOR assignment skips one neighbour slot, so some

@@ -14,9 +14,8 @@ Every number below comes from a file in `data/processed/` (also rendered
 in [RESULTS_TABLES.md](RESULTS_TABLES.md)), made by `scripts/process.py`
 from `data/raw/`; the file is named next to each table. "Model" marks
 every number that is computed rather than measured (rule R9). AI-use
-note, including the student's review contributions:
-[AI-USE.md](AI-USE.md). Requirement-by-requirement check against the PDF:
-[REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+note, including the student's concerns about the tests and results:
+[AI-USE.md](AI-USE.md).
 
 **Headline.**
 - **Break-even density d\* is about 20% at N = 512** (19.9% at 1 thread,
@@ -46,8 +45,9 @@ note, including the student's review contributions:
 All kernels are my own (no BLAS). Each runs on a pinned thread pool at 1,
 2, 4 (one thread per core) and 8 threads (with SMT), which gives the
 PDF's four cells (scalar, SIMD, threads, SIMD + threads) for both
-families. How the kernels and the pool are built, and every correctness
-test, is in [IMPLEMENTATION.md](IMPLEMENTATION.md).
+families. The scalar kernels are compiled with `-fno-tree-vectorize
+-fno-tree-slp-vectorize` (A2 concern 1). Correctness tests are in
+section 2.
 
 | Kernel | Variants measured |
 | --- | --- |
@@ -56,7 +56,7 @@ test, is in [IMPLEMENTATION.md](IMPLEMENTATION.md).
 | Conversion | dense to CSR (two passes: count, then fill), timed with its allocation |
 | Roofs | `peak_fma` (12 independent FMA chains), `bw_read`, `bw_triad` |
 
-The source is `env.txt` (commit 916fdab) unless stated otherwise.
+The source is `data/raw/env.txt` (commit 916fdab) unless stated otherwise.
 
 | Item | Value |
 | --- | --- |
@@ -98,9 +98,26 @@ Source: `checks.csv`, `e2_speedup.csv`.
 against an FP64 reference before it was timed: the result buffer is
 filled with NaN first, the error must stay within the rounding bound
 (err/bound <= 1), and a failure stops the run. The largest err/bound over
-all five stages is 0.99 (table in section 1); no point failed. The kernel
-tests behind this (33 unit checks, 20 build and runner checks, 4 mutants
-that must fail and do) are in [IMPLEMENTATION.md](IMPLEMENTATION.md).
+all five stages is 0.99 (table in section 1); no point failed. The bound
+is gamma(t) x sum |a b| plus the reference's own error. The tests behind
+it:
+
+- `src/test_a2.c` (33 checks): generator statistics, conversion round
+  trips, the check itself (it must reject a perturbed result), every
+  kernel at every thread count, including sizes that are not multiples
+  of the tiles, 0% and 100% density and empty rows, bit-identical results
+  across thread counts, pool pinning and row splits.
+- `scripts/test.sh` (20 checks): build with -Werror; the scalar kernels'
+  generated code has no packed float instructions, and an -O3 build
+  without the flags does (negative control); the micro-kernel and
+  peak_fma keep at least 12 independent accumulators; runner errors, CSV
+  invariants and the spread rule; a wrong kernel stops a2bench before any
+  row is written; the plan and processing tests.
+- 4 mutants, each caught (5-19 failing checks each): a wrong CSR row end,
+  a dropped tile remainder, a gap between thread ranges, an unpinned
+  pool.
+- `scripts/test_process.py` regenerates every processed file from the raw
+  data and compares the bytes.
 
 **Single-thread baselines.** Useful GFLOP/s (2 x nonzeros x N for SpMM),
 1 thread. Dense: 1024 x 1024 x 1024. Sparse: A 2048 x 2048 uniform, B
@@ -406,7 +423,7 @@ during the project (PDF common requirement 6). IDs such as G2-1, P-1 or
 | B9 | `$(grep -c FAIL ...)` before reading `$?` in the mutant check | "caught" meaning "output has a FAIL line" | A-4: status saved first | AI-USE |
 | B10 | Report numbers written from memory of the data | width 32's ratio backwards, an SMT gain stated for both SpMM kernels, a tuning gain of 8% instead of 4% | closing audit A-1, A-2 and the number-by-number check | AI-USE |
 
-Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `tests/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
+Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `scripts/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
 
 ## 9. Hypotheses scorecard
 
@@ -446,6 +463,9 @@ unflagged repetitions only; it is marked load-sensitive.
   clear two of the 44 load-hit points (`g2_rerun.csv`).
 - No BLAS comparison: the PDF allows it for context only, and D1 kept the
   scope to own kernels.
+- The layout of C is not varied: the PDF asks for it "where helpful", and
+  every kernel writes C one row at a time, so only A's and B's layouts
+  are compared (section 7.1).
 
 ## 11. Recommendations (from these measurements)
 

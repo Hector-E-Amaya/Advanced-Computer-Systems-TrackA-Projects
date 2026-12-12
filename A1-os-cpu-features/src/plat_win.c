@@ -1,5 +1,5 @@
 /* plat_win.c - Windows implementation of plat.h. Link: -lpsapi -ladvapi32.
- * Mutants (MUTANT_*) are compile-time faults used only by tests/run_tests.sh
+ * Mutants (MUTANT_*) are compile-time faults used only by scripts/test.sh
  * to prove the tests catch them. */
 #define WIN32_LEAN_AND_MEAN
 #define PSAPI_VERSION 2

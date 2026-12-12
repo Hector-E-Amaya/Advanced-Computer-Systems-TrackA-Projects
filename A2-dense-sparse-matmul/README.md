@@ -14,19 +14,18 @@ extension was not done (no GPU).
 ## Deliverables
 | Deliverable (PDF) | Where |
 |---|---|
-| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
-| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [env.txt](env.txt) |
+| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
+| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [data/raw/env.txt](data/raw/env.txt) |
 | Hypothesis-driven experiments | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in 916fdab, before any measurement); scored in REPORT section 9 |
-| Correctness and sanity checks | `tests/test_a2.c` (33 checks), `tests/run_tests.sh` (20 checks), 4 mutants, an FP64 check of every point before it is timed; [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md), summarized in REPORT section 2 |
+| Correctness and sanity checks | `src/test_a2.c` (33 checks), `scripts/test.sh` (20 checks), 4 mutants, an FP64 check of every point before it is timed; REPORT section 2 |
 | Negative / failure case | REPORT section 8.1 (AI-resilience case) and the catalog of every case in 8.2 |
-| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
+| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and his concerns about the tests and results) |
 | Plots and tables | `plots/` (6 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
-| Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
 
 ## Required experiments and plots
 | PDF item | Plot / evidence | Report |
 |---|---|---|
-| Correctness and baselines: dense and sparse validated; scalar and SIMD single-thread baselines | `checks.csv` (max err/bound 0.99), `tests/test_a2.c`, `e2_speedup.csv` | sections 2, 3 |
+| Correctness and baselines: dense and sparse validated; scalar and SIMD single-thread baselines | `checks.csv` (max err/bound 0.99), `src/test_a2.c`, `e2_speedup.csv` | sections 2, 3 |
 | SIMD-only, threads-only and combined speedups | `plots/e2_speedup.png`, `e2_speedup.csv` | section 3 |
 | Density break-even with the cross-over marked | `plots/e3_breakeven.png`, `e3_breakeven.csv` | section 4.1 |
 | Sparsity structure (uniform, banded, power-law) | `plots/e4_structure.png`, `e4_structure.csv` | section 4.2 |
@@ -39,31 +38,30 @@ extension was not done (no GPU).
 ## Rubric map (190 points)
 | Category | Where |
 |---|---|
-| Implementation correctness (60) | [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md) (kernels, pool, every check); REPORT section 2 (validation and baselines); `src/`; `tests/` |
-| Experimental design (35) | REPORT section 1 and the "Expected" line that opens each experiment section; HYPOTHESES; `scripts/make_plans.py`; [OVERVIEW.md](OVERVIEW.md) |
+| Implementation correctness (60) | REPORT section 1 (kernels, pool, configuration) and section 2 (every check, validation and baselines); `src/`; `scripts/test.sh` |
+| Experimental design (35) | REPORT section 1 and the "Expected" line that opens each experiment section; HYPOTHESES; `scripts/make_plans.py` |
 | Break-even and roofline analysis (45) | REPORT sections 3-7 (4.1 break-even, 6 roofline, 7.2 conversion) |
 | Reproducibility and AI-use (20) | REPORT section 8, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
 | Report quality (30) | REPORT headline, embedded plots, limitations (section 10), recommendations (section 11) |
 
 ## Layout
-- `src/` `scalar.c` and `simd.c` (the kernels), `matrix.c` (generators, CSR conversion, FP64 check), `pool.c` and `job.c` (pinned thread pool and work split), `a2bench.c` (plan-driven runner), `plat_*.c` (Windows and POSIX layers)
-- `tests/` `test_a2.c` (kernel checks and mutants), `run_tests.sh` (whole suite), `test_make_plans.py`, `test_process.py`
-- `scripts/` build, plan generation, the measurement run, the flagged-point rerun, processing, plots
-- `data/raw/` `b2_20261211T130356Z/` (tune, main, refine, and the G2-1 rerun and refine2, with `meta.txt` and `rerun_meta.txt`)
+- `src/` `scalar.c` and `simd.c` (the kernels), `matrix.c` (generators, CSR conversion, FP64 check), `pool.c` and `job.c` (pinned thread pool and work split), `a2bench.c` (plan-driven runner), `plat_*.c` (Windows and POSIX layers), `test_a2.c` (kernel checks and mutants)
+- `scripts/` environment capture, build, test (whole suite and the 4 mutants), plan generation, the measurement run, the flagged-point rerun, processing, plots, results tables, `test_make_plans.py`, `test_process.py`
+- `data/raw/` `env.txt` (environment capture), `b2_20261211T130356Z/` (tune, main, refine, and the G2-1 rerun and refine2, with `meta.txt` and `rerun_meta.txt`)
 - `data/processed/` processed tables and verdicts
 - `plots/` figures used by the report
-- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, DEVELOPMENT_LOG, REQUIREMENTS_AUDIT
-- `OVERVIEW.md` the plan approved before any code; `env.txt` the environment capture
+- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE
 
-## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)
+## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation; from this folder)
 ```bash
-bash tests/run_tests.sh                          # build, every check, the 4 mutants
+scripts/capture_env.sh data/raw                  # hardware / OS / memory / VBS / tools -> data/raw/env.txt (never overwrites)
+bash scripts/test.sh                             # build, every check, the 4 mutants
 bash scripts/run_batch2.sh                       # AC power, machine idle, about 12 minutes -> data/raw/b2_<time>/
 bash scripts/rerun_flagged.sh data/raw/b2_<time> # G2-1: rerun the all-flagged points, then refine2
 python scripts/process.py data/raw/b2_20261211T130356Z data/processed
 python scripts/plots.py data/processed plots
-python ../tools/results_tables.py .               # reports/RESULTS_TABLES.md
-python tests/test_process.py data/raw/b2_20261211T130356Z data/processed
+python scripts/results_tables.py                 # reports/RESULTS_TABLES.md
+python scripts/test_process.py data/raw/b2_20261211T130356Z data/processed
 ```
 The last command reprocesses the raw data twice and checks that the
 output is byte-identical to the committed `data/processed/` and

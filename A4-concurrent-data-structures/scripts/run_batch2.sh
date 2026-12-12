@@ -3,7 +3,7 @@
 # data/raw/b2_<UTC time>/ (never overwrites). Git Bash on the test laptop,
 # no elevation needed. Same pre-checks as A2's run_batch2.sh:
 #   - no tracked file modified anywhere, and nothing modified or untracked
-#     under src/, scripts/ or tests/ (the commit is recorded with the data;
+#     under src/ or scripts/ (the commit is recorded with the data;
 #     untracked files elsewhere, such as env.txt, are allowed),
 #   - AC power,
 #   - total CPU load under 30% in 3 consecutive 2 s samples, retried every
@@ -32,7 +32,7 @@ pwsh_() { powershell.exe -NoProfile -Command "$1" | tr -d '\r'; }
 die() { echo "run_batch2: $*" >&2; exit 1; }
 
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "tracked files modified; commit first"
-[ -z "$(git status --porcelain -- src scripts tests)" ] || die "A4 code not committed; commit first"
+[ -z "$(git status --porcelain -- src scripts)" ] || die "A4 code not committed; commit first"
 bash scripts/build.sh >/dev/null
 power=$(pwsh_ '(Get-CimInstance Win32_Battery | Select-Object -First 1).BatteryStatus')
 [ "$power" = 2 ] || die "not on AC power (Win32_Battery.BatteryStatus=$power, need 2)"

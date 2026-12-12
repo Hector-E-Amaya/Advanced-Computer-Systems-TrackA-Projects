@@ -15,14 +15,13 @@ Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
 ## Deliverables
 | Deliverable (PDF) | Where |
 |---|---|
-| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
-| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [env.txt](env.txt) |
+| Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
+| Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [data/raw/env.txt](data/raw/env.txt) |
 | Hypothesis-driven experiments | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in ef11fea, before any measurement); scored in REPORT section 9 |
-| Correctness and sanity checks | `tests/test_a3.c` (23 checks), `tests/run_tests.sh` (17 checks), 5 mutants, a false-negative check of every measured filter before timing; [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md) |
+| Correctness and sanity checks | `src/test_a3.c` (23 checks), `scripts/test.sh` (17 checks), 5 mutants, a false-negative check of every measured filter before timing; REPORT section 1 |
 | Negative / failure case | REPORT section 8.2 (catalog of every case) |
-| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
+| AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and his concerns about the tests and results) |
 | Plots and tables | `plots/` (7 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
-| Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
 
 ## Required experiments and plots
 | PDF item | Plot / evidence | Report |
@@ -38,32 +37,31 @@ Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
 ## Rubric map (180 points)
 | Category | Where |
 |---|---|
-| Implementation (60) | [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md) (filter internals and every correctness check); `src/filters.c`, `src/filters.h`; `tests/` |
-| Experiment design (35) | REPORT section 1 (configuration and methodology), the "Expected" line that opens each experiment section; HYPOTHESES; `scripts/make_plans.py`; [OVERVIEW.md](OVERVIEW.md) |
+| Implementation (60) | REPORT section 1 (filter designs and every correctness check); `src/filters.c`, `src/filters.h`; `scripts/test.sh` |
+| Experiment design (35) | REPORT section 1 (configuration and methodology), the "Expected" line that opens each experiment section; HYPOTHESES; `scripts/make_plans.py` |
 | Performance results (40) | REPORT sections 2-6, one per required experiment |
 | Analysis and insight (30) | REPORT section 7 (each learning goal tied to internals and caches), with sections 2-6; recommendations in section 11 |
 | Reproducibility and AI-use (15) | REPORT section 8, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
 
 ## Layout
-- `src/` `filters.c` / `filters.h` (the three filters and their FPR models), `keys.h` (seeded disjoint key sets), `a3bench.c` (plan-driven runner), `pool.c` (pinned thread pool from A2), `plat_*.c` (Windows and POSIX layers)
-- `tests/` `test_a3.c` (filter checks and mutants), `run_tests.sh` (whole suite), `test_make_plans.py`, `test_process.py`
-- `scripts/` build, plan generation, the measurement run, the build rerun, the N2 extension, processing, plots
-- `data/raw/` `b2_20261211T133430Z/` (the main run, `build_fix.*`, the B3-6 rerun, and `mid.*`, the N2 extension, each with its `meta.txt`)
+- `src/` `filters.c` / `filters.h` (the three filters and their FPR models), `keys.h` (seeded disjoint key sets), `a3bench.c` (plan-driven runner), `pool.c` (pinned thread pool from A2), `plat_*.c` (Windows and POSIX layers), `test_a3.c` (filter checks and mutants)
+- `scripts/` environment capture, build, test (whole suite and the 5 mutants), plan generation, the measurement run, the build rerun, the N2 extension, processing, plots, results tables, `test_make_plans.py`, `test_process.py`
+- `data/raw/` `env.txt` (environment capture), `b2_20261211T133430Z/` (the main run, `build_fix.*`, the B3-6 rerun, and `mid.*`, the N2 extension, each with its `meta.txt`)
 - `data/processed/` processed tables and verdicts
 - `plots/` figures used by the report
-- `reports/` REPORT, IMPLEMENTATION (filter internals and correctness checks), RESULTS_TABLES (generated), HYPOTHESES, AI-USE, DEVELOPMENT_LOG, REQUIREMENTS_AUDIT
-- `OVERVIEW.md` the plan logged before any code; `env.txt` the environment capture
+- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE
 
-## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)
+## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation; from this folder)
 ```bash
-bash tests/run_tests.sh                        # build, every check, the 5 mutants
+scripts/capture_env.sh data/raw                # hardware / OS / memory / VBS / tools -> data/raw/env.txt (never overwrites)
+bash scripts/test.sh                           # build, every check, the 5 mutants
 bash scripts/run_batch2.sh                     # AC power, machine idle, about 5 minutes -> data/raw/b2_<time>/
 bash scripts/rerun_build.sh data/raw/b2_<time> # B3-6: remeasure the 16 build points -> build_fix.*
 bash scripts/run_mid.sh data/raw/b2_<time>     # extension: the 56 lookup/latency/build points at N2 -> mid.*
 python scripts/process.py data/raw/b2_20261211T133430Z data/processed
 python scripts/plots.py data/processed plots
-python ../tools/results_tables.py .             # reports/RESULTS_TABLES.md
-python tests/test_process.py data/raw/b2_20261211T133430Z data/processed
+python scripts/results_tables.py               # reports/RESULTS_TABLES.md
+python scripts/test_process.py data/raw/b2_20261211T133430Z data/processed
 ```
 The last command reprocesses the raw data and checks that the output is
 byte-identical to the committed `data/processed/` and

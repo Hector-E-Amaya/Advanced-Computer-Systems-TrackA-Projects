@@ -1,5 +1,4 @@
 # Build output; rebuilt by the scripts.
-tools/build/
 **/build/
 *.exe
 *.o

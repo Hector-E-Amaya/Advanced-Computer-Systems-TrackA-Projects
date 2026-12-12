@@ -11,8 +11,7 @@ number below comes from a file in `data/processed/` (also rendered in
 or `scripts/process_vtune.py` (E7, hardware counters) from `data/raw/`. The
 file is named next to each table; differences and ratios in the text are
 plain arithmetic on those numbers. AI-use note, including the student's
-review contributions: [AI-USE.md](AI-USE.md). Requirement-by-requirement
-check against the PDF: [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+concerns about the tests and results: [AI-USE.md](AI-USE.md).
 
 **Headline.**
 - **The coarse lock never scales:** all 36 multi-thread coarse points are
@@ -37,7 +36,7 @@ check against the PDF: [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
 
 ## 1. System configuration and methodology
 
-The source is `env.txt` (captured at commit 578a4f0), unless stated
+The source is `data/raw/env.txt` (captured at commit 578a4f0), unless stated
 otherwise. Same laptop as A1 to A3.
 
 | Item | Value |
@@ -95,25 +94,48 @@ false sharing set the limits of each? All code is my own (`src/ht.c`).
 
 Invariants (I1-I5), the lock order and the memory-safety argument are
 written in the header of `src/ht.c`; the tests check every invariant
-([IMPLEMENTATION.md](IMPLEMENTATION.md) and section 3.1). In short: a key lives only in its own bucket's chain; no key
+(below and section 3.1). In short: a key lives only in its own bucket's chain; no key
 appears twice; each stripe's count equals its nodes; chains have no
 cycles; a node is in exactly one chain or free list. `insert`, `find` and
 `erase` hold exactly one stripe lock and take nothing else while holding
 it. `size` takes all stripe locks in ascending order. No cycle of waits
 can therefore form.
 
-A randomized test of 200,000 operations is checked against a sequential
-reference set, 5 deliberate
-bugs (mutants) are each caught, and the runner checks the invariants
-after every timed repetition (0 failures in 1,848). The full list of
-checks is in [IMPLEMENTATION.md](IMPLEMENTATION.md); the stress and
+**Correctness checks (PDF common requirement 4).** The stress and
 race-detection results are in section 3.1.
+- `src/test_a4.c` (59 checks), for every strategy: bad configurations, the
+  stripe layout, every key taking its bucket's stripe lock, a
+  **randomized sequential test** of 200,000 random operations against a
+  reference set, values checked for the right key, the structural check
+  (I1-I5), and `size` while writers run.
+- **5 mutants, each caught by a failing check:** lock chosen from the key
+  instead of the bucket; find without the lock; check-then-act insert;
+  shared count updated by a separate read and write; erase that forgets
+  the count. Two of them (check-then-act and the split read-write count)
+  have **no data race** (every access is locked or atomic), so only the
+  invariant checks catch them (sections 3.1 and 6.1). Their bug is a
+  short window between two correct steps; on the laptop the unwidened
+  window was too short to hit reliably (one was not caught in a suite
+  run), so the two mutant builds, and only they, add a fixed delay inside
+  the window (`MUTANT_WINDOW` in `src/ht.c`; the normal build's object
+  file is unchanged). With it, each was caught in 3 of 3 extra runs on
+  the laptop and in the cloud (T4-4).
+- **The runner's gate** checks the invariants after every timed
+  repetition: 0 failures in 1,848 (`checks.csv`: `size_identity_failures`
+  0; any failure stops the run).
+- `scripts/test.sh`: 23/23 in the cloud, including 3 ThreadSanitizer and 3
+  Helgrind checks. The laptop runs the other 17 (neither tool runs on
+  Windows): 17/17 in 77 s at commit ededa18. The checks: build with
+  -Werror, runner argument and failure paths, CSV invariants and the
+  spread rule, the runner's correctness gate, both plans, the 5 mutants,
+  `scripts/test_process.py`; `scripts/test_process_vtune.py` checks the
+  E7 processing.
 
 ## 3. Correctness under stress, race detection and false sharing
 
 ### 3.1 Randomized stress and race detection
 
-- **Stress tests** (`tests/test_a4.c`, every strategy at 2, 4 and 8
+- **Stress tests** (`src/test_a4.c`, every strategy at 2, 4 and 8
   threads):
   - **overlapping-key stress:** each thread counts its successful inserts
     and erases per key. The final presence of every key must equal its

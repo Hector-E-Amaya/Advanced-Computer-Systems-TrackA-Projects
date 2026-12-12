@@ -12,7 +12,7 @@ CC="${CC:-gcc}"
 CFLAGS=(-std=c11 -O2 -Wall -Wextra -Werror -mavx2 -mfma "$@")
 mkdir -p "$OUT"
 S="$A1/src"
-T="$A1/tests"
+T="$A1/src"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) win=1; exe=.exe ;;
   *) win=0; exe= ;;

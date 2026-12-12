@@ -20,7 +20,7 @@ static double hsum(__m256d v)
  * With equal starts the 10 chains compute the same values, and gcc -O2
  * merges them into one chain (found in Batch 2, B1-11): fma_tp then ran
  * 1 FMA per iteration, like fma_lat. MUTANT_FMA_SAME_INIT restores the
- * equal starts; tests/run_tests.sh checks the generated code. */
+ * equal starts; scripts/test.sh checks the generated code. */
 double fma_tp(uint64_t iters)
 {
     const __m256d a = _mm256_set1_pd(FMA_A), b = _mm256_set1_pd(FMA_B);

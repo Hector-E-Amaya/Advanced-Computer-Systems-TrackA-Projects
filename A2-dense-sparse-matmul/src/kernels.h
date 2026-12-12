@@ -11,7 +11,7 @@
  * in _cm, where B is column-major (B[j * K + k]).
  *
  * scalar.c is compiled with the vectorizers off (see scripts/build.sh), and
- * tests/run_tests.sh checks its generated code has no packed arithmetic.
+ * scripts/test.sh checks its generated code has no packed arithmetic.
  */
 #ifndef A2_KERNELS_H
 #define A2_KERNELS_H

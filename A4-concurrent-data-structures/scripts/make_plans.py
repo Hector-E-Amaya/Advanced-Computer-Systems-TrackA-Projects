@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make_plans.py - the A4 plans (OVERVIEW.md experiments E2-E6).
+"""make_plans.py - the A4 plans (experiments E2-E6 of REPORT sections 3-5).
 
   make_plans.py OUT.plan                      the whole sweep
   make_plans.py rerun RUN.csv RUN.plan OUT    rule R4: the plan lines whose

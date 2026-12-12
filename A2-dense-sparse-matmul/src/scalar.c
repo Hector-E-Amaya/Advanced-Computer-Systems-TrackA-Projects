@@ -1,7 +1,7 @@
 /*
  * scalar.c - the scalar baselines. Built with -fno-tree-vectorize
  * -fno-tree-slp-vectorize (scripts/build.sh) so that "scalar" means scalar;
- * tests/run_tests.sh checks the generated code has no packed float
+ * scripts/test.sh checks the generated code has no packed float
  * arithmetic. Scalar FMA (vfmadd...ss) is allowed: it is one lane.
  */
 #include "kernels.h"

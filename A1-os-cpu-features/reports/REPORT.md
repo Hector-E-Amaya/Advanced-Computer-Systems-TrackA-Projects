@@ -13,9 +13,7 @@ falsifier written there and scored in section 5. Every number below comes
 from a file in `data/processed/` (also rendered in
 [RESULTS_TABLES.md](RESULTS_TABLES.md)), made by `scripts/process.py` from
 `data/raw/`; the file is named next to each table. AI-use note, including
-the student's review contributions: [AI-USE.md](AI-USE.md).
-Requirement-by-requirement check against the PDF:
-[REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+the student's concerns about the tests and results: [AI-USE.md](AI-USE.md).
 
 **Headline.**
 - **SMT interference depends on the bottleneck.** A sibling running FMA
@@ -50,7 +48,7 @@ The PDF asks for two mechanisms and one interaction between them:
 | M2 | Large pages (memory management) | What does address translation cost at each TLB level, and how much of it do 2 MiB pages remove? |
 | Interaction | Large pages x SMT on the shared TLB | Does a busy sibling raise translation cost, and do 2 MiB pages remove that extra cost? |
 
-The source is `env.txt` (commit 7324198) unless stated otherwise.
+The source is `data/raw/env.txt` (commit 7324198) unless stated otherwise.
 
 | Item | Value |
 | --- | --- |
@@ -68,15 +66,47 @@ The source is `env.txt` (commit 7324198) unless stated otherwise.
 | Counters | Intel VTune 2026.6, event-based sampling, elevated. Counts are sampled estimates (multiples of the sampling interval). |
 | Runs | `b2_20261211T112129Z` (all plans), `b2_20261211T114509Z` (H1 rerun after B1-11), `b2_20261211T115059Z` (H7 extension, rule 9 reruns, allocation repeats, H8), and `vt_20261211T112716Z` plus `vt_20261211T114531Z` (counters). Each folder's `meta.txt` holds the commit, uptime, free memory, power, load and plan hashes. |
 
-**Correctness and background load.** The test suite passes (30 runner
-checks on the laptop, 36 portable checks), 7 deliberate bugs are each
-caught, and every raw row passed the gate (no
-migration, minimum time met, co-run overlap confirmed). This laptop idles
-at 15-22% CPU, so rule 9 flags 217 of the 935 timed repetitions in the
-main run; every point the flag could move was rerun, and no verdict
-changes. 17 of the 39 extension-run points could not be tested, so values
-from that run carry a caveat. Details:
-[IMPLEMENTATION.md](IMPLEMENTATION.md).
+**Correctness (PDF common requirement 4).**
+- `scripts/test.sh` passes on the laptop (30 of 30 in its quick mode after
+  the last change): topology against `data/raw/env.txt`, pinning read-back,
+  page-by-page large-page verification, CSV invariants and seed
+  determinism. `src/test_chase.c` adds 36 portable checks of the chase
+  layouts and kernels.
+- 7 deliberate bugs (mutants) are each caught by their test: power-of-two
+  stride, two-cycle chase, wrong sibling, no affinity, silent 4 KiB
+  fallback, missing co-runner, and the merged FMA chains of B1-11.
+- Every raw row passed the gate: no migration, minimum time met, co-run
+  overlap confirmed, expected counts and seeds.
+- VTune counters were checked against first principles before use; for
+  example, fma_tp retires about 13 instructions per 5.4 cycles (IPC 2.33).
+- `scripts/test_process.sh` regenerates every processed CSV from the raw
+  data and compares the bytes.
+
+**Background load (rule 9; `data/processed/rule9_busy.csv`, `rule9_rerun.csv`).**
+This laptop idles at 15-22% total CPU, so rule 9's 10% threshold flags 217
+of the 935 timed repetitions in the main run (the 33 excluded pre-fix H1
+rows are not counted). The extension run started right after test runs
+(load 27/19/24%), so 416 of its 429 repetitions are flagged. Rule 9 says
+to rerun a point only where the flag moves the value (the median):
+- 60 points have a spread under 5%, so no subset of their repetitions can
+  move the median by 5%.
+- 33 points have enough unflagged repetitions, and dropping the flagged
+  ones moves the median by less than 5%.
+- 5 points could not be tested or moved. They were rerun with their
+  partner points (9 points in `rule9_rerun.csv`), and 6 of the 9 reran
+  within 5% of the original. Two packed controls (N = 256 and 512) were
+  9.5% and 6.5% high, inflated by interference; the rerun values (1.38 ns)
+  match every other L1d control. H1 other-core went from 1.566 to 1.666
+  ns; within the rerun, S_other is 1.666 / 1.524 = 1.09, still at or below
+  1.15. No verdict changes.
+- The extension run (H7 extension, the allocation repeats of section 3.3,
+  and the reruns above) was not rerun: 17 of its 39 points have fewer than
+  3 unflagged repetitions. Its conclusions still hold: the largest effect
+  of the flag on any testable point is 7.5% (the E2a N = 512 control),
+  while the H7 knee is a 140% step (1.38 to 3.31 ns) and the section 3.3
+  discrepancy is a factor of 3, also seen in the tested interaction-run
+  point (5.59 ns, not moved). Individual values from that run carry this
+  caveat.
 
 ## 2. Mechanism 1: SMT interference (microarchitectural behaviour)
 
@@ -344,9 +374,9 @@ during the project (PDF common requirement 6). IDs such as B1-11, W4 or
 | B5 | "Close your apps" and "large pages need elevation" (AI claims) | wasted restarts; a wrong setup requirement | W1, W2: measured and retracted | AI-USE |
 | B6 | A 64 MiB large-page allocation as a code test | a failing test caused by the machine's memory state, not the code | B1-7: the test checks one verified page; the refusal became H8 evidence | 3.5 |
 | B7 | `expect "msg $(tail ...)" $?` in the test runner | a failing test printed as PASS | B1-8: status saved first; A/B in bash | AI-USE |
-| B8 | A start gate waiting for CPU load under 15% | a run that waits 10 minutes and fails on this laptop (idle load 15-22%) | **concern 9**: the gate excludes only start-up bursts; load is recorded per repetition (rule 9) | [IMPLEMENTATION.md](IMPLEMENTATION.md) (rule 9) |
+| B8 | A start gate waiting for CPU load under 15% | a run that waits 10 minutes and fails on this laptop (idle load 15-22%) | **concern 9**: the gate excludes only start-up bursts; load is recorded per repetition (rule 9) | section 1 (background load) |
 | B9 | A ratio of ratios, I = S_4k / S_ctrl (the AI-written H12 metric) | I = 0.63 although translation cost did not change (Delta 1.91 vs 1.92) | W4: the additive Delta is reported beside the frozen metric | 4.2 |
-| B10 | VTune's "PASS" as proof the counters are right | it only meant that a report existed | each counter checked against a first-principles estimate before use | [IMPLEMENTATION.md](IMPLEMENTATION.md) |
+| B10 | VTune's "PASS" as proof the counters are right | it only meant that a report existed | each counter checked against a first-principles estimate before use | section 1 (correctness) |
 | B11 | A packed control rising at the L1d boundary | a cache step mistaken for a TLB step | Delta = test - control removes it | 3.2 |
 | B12 | Report claims not traced to data | "every untestable point was rerun", "269 of 1056", the turbo drop overstated; wrong section numbers in the scorecard | closing audit A-1 to A-3 and the final review (R-1) | AI-USE |
 

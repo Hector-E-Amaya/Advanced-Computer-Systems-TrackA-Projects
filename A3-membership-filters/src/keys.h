@@ -14,7 +14,7 @@ static inline uint64_t key_at(uint64_t seed, uint64_t i, int negative)
     uint64_t x = hash64(i * 2 + (uint64_t)negative, seed); /* distinct inputs -> distinct outputs */
     /* bit 63 marks the set; the other 63 bits keep the mix. Two keys of one
      * set could collide only if their mixes differ in bit 63 alone: checked
-     * by tests/test_a3.c for every set size used */
+     * by src/test_a3.c for every set size used */
     return negative ? (x | (1ull << 63)) : (x & ~(1ull << 63));
 }
 #endif

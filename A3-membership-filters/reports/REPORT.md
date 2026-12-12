@@ -15,9 +15,7 @@ falsifier written there and scored in section 6. Every number below comes
 from a file in `data/processed/` (also rendered in
 [RESULTS_TABLES.md](RESULTS_TABLES.md)), made by `scripts/process.py` from
 `data/raw/`; the file is named next to each table. AI-use note, including
-the student's review contributions: [AI-USE.md](AI-USE.md).
-Requirement-by-requirement check against the PDF:
-[REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
+the student's concerns about the tests and results: [AI-USE.md](AI-USE.md).
 
 **Headline.**
 - **Space:** every measured FPR matches its model (24 of 24). Over the
@@ -49,14 +47,13 @@ Requirement-by-requirement check against the PDF:
 Three filters, all my own code (`src/filters.c`): a blocked Bloom filter
 (the baseline), an XOR filter (static) and a cuckoo filter (dynamic). The
 quotient filter, the third option, was not built (the PDF asks for two of
-the three). How each filter works inside, and every correctness check, is
-in [IMPLEMENTATION.md](IMPLEMENTATION.md).
+the three).
 
-| Filter | Configurations |
-| --- | --- |
-| Blocked Bloom | target FPR 5% (6.35 bits/key, k = 4), 1% (9.95, k = 6), 0.1% (15.55, k = 9) |
-| XOR (static) | 8- and 16-bit fingerprints |
-| Cuckoo (dynamic) | 8-, 12- (packed) and 16-bit fingerprints, 95% load |
+| Filter | Design | Configurations |
+| --- | --- | --- |
+| Blocked Bloom | 512-bit (one cache line) blocks; k bits per key inside one block; bits per key and k chosen from an exact in-block FPR model | target FPR 5% (6.35 bits/key, k = 4), 1% (9.95, k = 6), 0.1% (15.55, k = 9) |
+| XOR (static) | 3-way XOR filter, capacity 1.23 n + 32, built by peeling; a failed peel retries with a new seed (counted) | 8- and 16-bit fingerprints |
+| Cuckoo (dynamic) | 4-slot buckets, partial-key cuckoo hashing, at most 500 evictions, one-victim stash; insert, lookup and delete | 8-, 12- (packed) and 16-bit fingerprints, 95% load |
 
 Keys are 64-bit values from a seeded generator; members and negatives
 differ in the top bit, so the negative set is disjoint by construction
@@ -64,7 +61,7 @@ differ in the top bit, so the negative set is disjoint by construction
 (floor(0.95 x 2^20, 2^22, 2^23)), so the power-of-two cuckoo table is at
 95% load at every size (R6; see B3-4 in section 8.1).
 
-The source is `env.txt` (captured at commit ef11fea) unless stated
+The source is `data/raw/env.txt` (captured at commit ef11fea) unless stated
 otherwise. Same laptop as A1 and A2.
 
 | Item | Value |
@@ -79,9 +76,29 @@ otherwise. Same laptop as A1 and A2.
 | Throughput | A stream of 2^21 queries (the given share negative, members in random order), calls calibrated to at least 100 ms per repetition, 7 repetitions interleaved in a shuffled order, one more set of 7 when the spread exceeds 10%; the median is the statistic (R1) |
 | Latency | 2^16 single queries timed with `rdtscp` and fences; the median cost of an empty timed region (15 ns) is subtracted; a percentile below the timer's own p99 would be reported as "below timer resolution" (R5): none at N3; at N1 with 0% negatives, xor8's p50 (16 ns) is under that point's timer p99 (16.5 ns) and is not interpreted |
 | FPR | 10^7 independent negatives per configuration and size, with the 95% Wilson interval |
-| Correctness | 23 filter checks, a 17-check suite and 5 mutants that must fail, all passing ([IMPLEMENTATION.md](IMPLEMENTATION.md)). Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
+| Correctness | `scripts/test.sh`, 17 checks, and `src/test_a3.c`, 23 checks, plus 5 mutants that must fail, all passing (below). Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
 | Background load | Per repetition, the busiest CPU outside the run; flagged above 10%. Points with every repetition flagged are rerun at the end (R9); verdicts are recomputed from unflagged repetitions (R7) |
 | Runs | `data/raw/b2_20261211T133430Z/`: the main run (163 points, 3.5 minutes, seed 3003, through a remote session on the otherwise idle laptop, on AC power) `build_fix.*` (the 16 build points remeasured after B3-6) and `mid.*` (the N2 extension: 56 lookup, latency and build points at N2, 1.5 minutes, seed 3003, commit 6ac41dd, run after every verdict was fixed and not used for any). Each has its `meta.txt`. |
+
+**Correctness tests (PDF common requirement 4).**
+- `src/test_a3.c` (23 checks): disjoint key sets; no false negative for
+  any filter after build, after inserts and after deletes; FPR against
+  each model on independent negatives; bits per entry; XOR edge cases (a
+  duplicate key fails cleanly); cuckoo fill to full without losing a
+  member, and deletes; the delete hazard: deleting a key that was never
+  inserted but matches as a false positive removes a member's
+  fingerprint, which the test shows and `src/filters.h` documents.
+- `scripts/test.sh` (17 checks; 16/16 on the laptop before the processing
+  test was added to it): -Werror build, runner failure paths, CSV
+  invariants and the spread rule, the false-negative stop (exit 3, no
+  timed row), the plan, the 95% cuckoo load at every planned size (B3-4),
+  the Bloom build timing (B3-6).
+- 5 mutants, each caught: a Bloom filter that sets one bit k times, an XOR
+  assignment that skips a neighbour slot, a wrong cuckoo alternate
+  bucket, a lost fingerprint bit, and the Bloom parameter search inside
+  the timed build.
+- `scripts/test_process.py` reprocesses the raw data and compares the
+  bytes with the committed `data/processed/`.
 
 Run-level checks (`checks.csv`):
 
@@ -445,7 +462,7 @@ refer to [AI-USE.md](AI-USE.md).
 | B9 | `$(grep -c FAIL ...)` before reading `$?` in the mutant check | "caught" meaning "output has a FAIL line" | A-6: status saved first | AI-USE |
 | B10 | A ratio quoted without its point | "1.57x" that holds only at 8M keys and 50% negatives | F-1: point named, both ratios given | 3.2 |
 
-Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `tests/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
+Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `scripts/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
 
 ## 9. Hypotheses scorecard
 
