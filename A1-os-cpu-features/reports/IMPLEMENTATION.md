@@ -12,7 +12,7 @@ interaction, and the AI-resilience checkpoint.
 - `tests/run_tests.sh` on the laptop (30 of 30 in its quick mode after the last change), including topology against env.txt, pinning read-back, page-by-page large-page verification, CSV invariants and seed determinism. 36 portable checks of the chase layouts and kernels (`tests/test_chase.c`).
 - 7 deliberate bugs (mutants), each caught by its test: power-of-two stride, two-cycle chase, wrong sibling, no affinity, silent 4 KiB fallback, missing co-runner, and the merged FMA chains of B1-11.
 - Every raw row passed the gate: no migration, minimum time met, co-run overlap confirmed, expected counts and seeds.
-- VTune counters were checked against first principles before use (AI-USE, development log, "Batch 2: run and correction gate"). For example, fma_tp now retires about 13 instructions per 5.4 cycles (IPC 2.33).
+- VTune counters were checked against first principles before use ([DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), "Batch 2: run and correction gate"). For example, fma_tp now retires about 13 instructions per 5.4 cycles (IPC 2.33).
 - `tests/test_process.sh` regenerates every processed CSV from raw data and compares the bytes.
 
 ## Interference from the rest of Windows (rule 9)

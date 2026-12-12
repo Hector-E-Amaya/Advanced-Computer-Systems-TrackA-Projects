@@ -51,7 +51,7 @@ Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads), Windows 11, gcc
 - `data/raw/` `b2_20261211T133430Z/` (the main run, `build_fix.*`, the B3-6 rerun, and `mid.*`, the N2 extension, each with its `meta.txt`)
 - `data/processed/` processed tables and verdicts
 - `plots/` figures used by the report
-- `reports/` REPORT, IMPLEMENTATION (filter internals and correctness checks), RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `reports/` REPORT, IMPLEMENTATION (filter internals and correctness checks), RESULTS_TABLES (generated), HYPOTHESES, AI-USE, DEVELOPMENT_LOG, REQUIREMENTS_AUDIT
 - `OVERVIEW.md` the plan logged before any code; `env.txt` the environment capture
 
 ## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)

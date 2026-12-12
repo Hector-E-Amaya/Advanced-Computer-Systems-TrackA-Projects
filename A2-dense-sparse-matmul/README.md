@@ -52,7 +52,7 @@ extension was not done (no GPU).
 - `data/raw/` `b2_20261211T130356Z/` (tune, main, refine, and the G2-1 rerun and refine2, with `meta.txt` and `rerun_meta.txt`)
 - `data/processed/` processed tables and verdicts
 - `plots/` figures used by the report
-- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, DEVELOPMENT_LOG, REQUIREMENTS_AUDIT
 - `OVERVIEW.md` the plan approved before any code; `env.txt` the environment capture
 
 ## Reproduce (Git Bash with MSYS2 gcc and Python 3; no elevation)

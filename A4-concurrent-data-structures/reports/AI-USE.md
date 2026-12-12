@@ -31,6 +31,21 @@ the final review).
 
 ## Student review contributions
 
+Hector (the student) set the direction, approved each plan before any
+code, and reviewed and validated the work while it ran. This section
+records all of it:
+
+- **Decisions:** the choices he made.
+- **Concerns:** every concern he raised, with what checking showed. A
+  verdict in **bold** marks a case where the AI was wrong.
+- **Steps he ran and checked:** the steps he ran on the laptop himself,
+  and what he caught while running them.
+- **Reviews and audits he ordered:** each one, with what it found.
+
+What the AI's own testing caught is listed in the next section.
+
+### Decisions
+
 | # | Decision (student) | Effect |
 |---|---|---|
 | D1 | "progress as far as you can regardless of my input ... for A2 then so on for the others", keeping every established standard | the A4 overview was logged and followed without a separate approval; the student could push back afterwards |
@@ -38,11 +53,33 @@ the final review).
 | D3 | One bundled administrator step for every counter run | `tools/run_vtune_all.sh` runs A4's E7 and A1's H13 counters together |
 | D4 | Format the final submission like the student's earlier class project | this layout: README cover page, REPORT in rubric order, RESULTS_TABLES, this note |
 
+### Concerns raised by the student
+
 | # | Concern (student) | Verdict after checking | Outcome |
 |---|---|---|---|
 | 1 | Every review must check that "the work being done actually relates to what is being asked for", not only that it is correct | valid | [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md) quotes each PDF requirement and rubric item with its evidence; the experiments were designed against that list (`OVERVIEW.md` rubric map, HYPOTHESES "Required discussion") |
 | 2 | (raised in A2, concern 7, and applied here) The AI-resilience case must be an actual observed failure, not a predetermined conclusion | valid | REPORT 6.1 is taken from what happened in this project: the `volatile`-counter design (B4-1), the race-free mutants that ThreadSanitizer cannot see, and the benchmark's own false-sharing risk (B4-2) |
 | 3 | "for the report you had a section of implementation and correctness. where in the previous project the report md file was formatted like an actual report with the graphs and points following what the guidelines wanted" (raised after formatting all four projects) | Valid. The report had an implementation and correctness section with the test list in the main body, and the stress and false-sharing tests came after the synchronization comparison, not in the PDF's order. | REPORT follows the PDF's order: the design with invariants and lock order (2, which the PDF asks to document), correctness under stress, race detection and false sharing (3), the synchronization comparison across workloads (4), and the required analysis (5, 6). Experiment sections open with the expected trend from HYPOTHESES.md. The test list moved to [IMPLEMENTATION.md](IMPLEMENTATION.md). No measured number changed. |
+| 4 | "does it follow similar formatting in terms of submission to the other repo" (asked after the first formatting pass) | **The AI answered yes, and was wrong.** The README, AI-USE and RESULTS_TABLES matched the template, but the report body still opened with implementation, correctness and process sections instead of reading like the template's reports. Hector pointed this out the next day. | The reports were restructured under concern 3. |
+| 5 | "do the same for the ai use md file cause i made more review and validation than that" | **Valid.** This note listed his overview concerns but left out most of his review and validation: the steps he ran and checked on the laptop, and the reviews and audits he ordered. | This section was rewritten to record all of it, and the development log moved to its own file, as in the template. |
+
+### Steps the student ran and checked on the laptop
+
+| Stage | What Hector ran or checked | Result, and what it caught |
+| --- | --- | --- |
+| Counters (E7) | Ran `tools/run_vtune_all.sh` in an administrator Git Bash and pasted the output. His first report was "it says no such file". | **The AI's instruction was wrong:** the script had been pushed after his last pull, so it was not on the laptop yet. The corrected command pulled first. The pull was then blocked by the laptop's own copies of the A4 raw data and `env.txt`; he moved them aside (`../a4_aside`, nothing deleted) and ran it: 18 collected, 0 failed (`data/raw/vt_20261211T191122Z/`). |
+| Sweep and tests | Kept the laptop plugged in and idle for the A4 sweep and the laptop test runs, which ran through a remote session | 188 points. The laptop suite (15/17 at first) led to T4-4 and T4-5, and is now 17/17. |
+
+### Reviews and audits the student ordered
+
+| Request (Hector's words) | What was done | What it found or changed |
+| --- | --- | --- |
+| "focus on A4 first then do all the auditing and reviewing and patching" (D2) | A4 audit after the report. A separate script recomputed 1,009 values from raw data. | 0 mismatches. Helgrind was added because the PDF names it (A4-1), and its limits are stated (A4-2). Drafted report numbers were corrected (A4-5). |
+| "analyze if the work being done actually relates to what is being asked for" (concern 1) | Requirement-by-requirement audit ([REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md)) | The only open item was H10, which could not be tested without counters |
+| "those final partial items, could they be taken care of or are they unimportant" | The E7 counters were collected (he ran them) | H10 is falsified on 3 of 5 bounds: lookups show 0.0009 forwarded loads per operation, so lock-line traffic is not the cost (REPORT 5.2) |
+| "do another passover over everything while checking what you deem to be important to review" | Every decimal in the report traced to `data/processed/` again | No change was needed. R-1 ("24 of 36" should be all 36) was found in the formatting pass that followed. |
+| "review all the scripts and test and ensure it relates to the project/guidelines ... no errors" | Every script and test mapped to the PDF; the suite rerun on the laptop | T4-4: a race-free mutant was not caught reliably on the laptop. T4-5: a test hung from SRW-lock starvation. R-2: an unchecked `malloc`. All fixed, and the laptop suite passes 17/17. |
+| Format like his earlier repo (D4), then the report restructure (concern 3) | Reformatted, then restructured in the PDF's order | REPORT sections 2-6. The test list moved to IMPLEMENTATION.md. |
 
 ## Caught by the AI's own testing and review
 
@@ -76,6 +113,8 @@ the final review).
   rise in cycles (E7-1; REPORT 5.2). The verdicts stand as falsified; the
   bounds were not changed.
 - drafted numbers not traced to data (A4-5, R-1).
+- an instruction to run `tools/run_vtune_all.sh` before it was on the laptop ("it says no such file"; corrected with a pull first);
+- "Yes, it follows your earlier submission's layout" (answer to concern 4): the report body still opened with implementation and correctness (concern 3).
 
 **Rejected data:** none of the sweep. A dry run in the container (139
 points, 2 repetitions, 10 ms) checked the plan and gates; its numbers are

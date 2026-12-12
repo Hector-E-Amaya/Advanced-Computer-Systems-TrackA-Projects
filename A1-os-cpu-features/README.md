@@ -55,7 +55,7 @@ equivalents, REPORT section 1).
 - `data/raw/` `b2_20261211T112129Z/` (main run), `b2_20261211T114509Z/` (H1 rerun), `b2_20261211T115059Z/` (extension run), `vt_20261211T112716Z/`, `vt_20261211T114531Z/`, `vt_20261211T191823Z/` (VTune), `archive/` (the failed first capture); each run has a `meta.txt`
 - `data/processed/` processed tables and verdicts (`excluded.csv` lists the rows not used)
 - `plots/` figures used by the report
-- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, DEVELOPMENT_LOG, REQUIREMENTS_AUDIT
 - `env.txt` the environment capture (made by `tools/capture_env.sh` at the repository root)
 
 ## Reproduce (Git Bash with MSYS2 gcc and Python 3; Intel VTune for counters)
