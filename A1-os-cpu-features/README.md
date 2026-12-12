@@ -9,7 +9,7 @@ streaming read, and a TLB chase with a packed control that cancels cache
 effects) on an Intel Core i3-1125G4 (Tiger Lake, 4 cores / 8 threads),
 Windows 11 with VBS, gcc 16.2, with Intel VTune for the hardware counters
 (Linux `perf`, `taskset` and `numactl` are replaced by their Windows
-equivalents, REPORT section 2).
+equivalents, REPORT section 1).
 
 **Report: [reports/REPORT.md](reports/REPORT.md)**
 
@@ -18,11 +18,11 @@ equivalents, REPORT section 2).
 |---|---|
 | Code, build/run scripts, plotting scripts, raw data, processed data, README | `src/`, `scripts/`, `plans/`, `tests/`, `data/raw/`, `data/processed/`, `scripts/plots.py`, this README |
 | Controlled methodology: hardware, OS, compiler, flags, SMT, pinning, frequency, repetitions | REPORT section 1; [env.txt](env.txt); each run's `meta.txt` |
-| Hypothesis-driven experiments; question, design, controlled variables, metrics and expected failure mode per mechanism | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in 5e3927b, before any measurement); summarized in REPORT section 2, scored in section 5 |
-| Correctness and sanity checks | `tests/test_chase.c` (36 checks), `tests/test_win.c` and the runner checks in `tests/run_tests.sh`, 7 mutants, a gate on every raw row; REPORT section 1.1 |
-| Perf counters or OS statistics | VTune: [vtune.csv](data/processed/vtune.csv), [h13_threads.csv](data/processed/h13_threads.csv); REPORT sections 1, 3.2, 3.7 |
-| Negative / failure case | REPORT sections 3.3 and 3.6; catalog of every case in section 4.2 |
-| AI-resilience checkpoint (a plausible but flawed benchmark, corrected) | REPORT section 4.1 (B1-11) |
+| Hypothesis-driven experiments; question, design, controlled variables, metrics and expected failure mode per mechanism | [reports/HYPOTHESES.md](reports/HYPOTHESES.md) (committed in 5e3927b, before any measurement); set out per mechanism in REPORT sections 2.1, 3.1 and 4.1, scored in section 6 |
+| Correctness and sanity checks | `tests/test_chase.c` (36 checks), `tests/test_win.c` and the runner checks in `tests/run_tests.sh`, 7 mutants, a gate on every raw row; [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md), summarized in REPORT section 1 |
+| Perf counters or OS statistics | VTune: [vtune.csv](data/processed/vtune.csv), [h13_threads.csv](data/processed/h13_threads.csv); REPORT sections 1, 3.2, 4.2 |
+| Negative / failure case | REPORT sections 3.3 and 3.6; catalog of every case in section 5.2 |
+| AI-resilience checkpoint (a plausible but flawed benchmark, corrected) | REPORT section 5.1 (B1-11) |
 | AI-use note | [reports/AI-USE.md](reports/AI-USE.md) (includes the student's decisions and concerns) |
 | Plots and tables | `plots/` (5 figures), [reports/RESULTS_TABLES.md](reports/RESULTS_TABLES.md) (every processed CSV, generated) |
 | Requirement-by-requirement check against the PDF | [reports/REQUIREMENTS_AUDIT.md](reports/REQUIREMENTS_AUDIT.md) |
@@ -30,22 +30,22 @@ equivalents, REPORT section 2).
 ## Required experiments and analysis
 | PDF item | Plot / evidence | Report |
 |---|---|---|
-| M1, SMT interference: the same kernel alone, with a busy sibling, and on another core | `plots/m1_slowdown.png`, `m1_slowdown.csv` | section 3.1 |
+| M1, SMT interference: the same kernel alone, with a busy sibling, and on another core | `plots/m1_slowdown.png`, `m1_slowdown.csv` | section 2.2 |
 | M2, large pages: translation cost by TLB level (E2a, 4 KiB vs packed control) | `plots/e2a_tlb.png`, `plots/vtune_h10.png`, `e2a_delta.csv`, `vtune.csv` | sections 3.2, 3.3, 3.4 |
 | M2: large-page availability over a session | `h8_large_pages.csv` | section 3.5 |
 | M2: realistic working sets, 4 KiB vs 2 MiB pages | `plots/e2b_benefit.png`, `e2b_benefit.csv` | section 3.6 |
-| Interaction: how SMT changes the effect of large pages | `plots/interaction.png`, `interaction.csv`, `h13_threads.csv` | section 3.7 |
-| Results explained with architecture and OS principles | VTune clock ratios, IPC, walks and STLB hits per load | sections 3.1-3.7 |
-| System tools (perf, taskset or OS equivalents) | affinity with read-back, `QueryWorkingSetEx` per page, lock-pages privilege, VTune | sections 1, 2 |
+| Interaction: how SMT changes the effect of large pages | `plots/interaction.png`, `interaction.csv`, `h13_threads.csv` | section 4.2 |
+| Results explained with architecture and OS principles | VTune clock ratios, IPC, walks and STLB hits per load | sections 2.2-4.2 |
+| System tools (perf, taskset or OS equivalents) | affinity with read-back, `QueryWorkingSetEx` per page, lock-pages privilege, VTune | sections 1, 2.1, 3.1 |
 
 ## Rubric map (100 points)
 | Category | Where |
 |---|---|
-| Technical depth (25) | REPORT section 2 (two mechanisms, one interaction, 13 hypotheses); HYPOTHESES |
-| Experimental rigor (25) | REPORT section 1 (configuration, controls, correctness checks, rule 9); `env.txt`; `tests/` |
-| Analysis and insight (30) | REPORT section 3, with the counters; four falsified hypotheses explained in section 5 |
-| AI-use/reproducibility (10) | REPORT section 4, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
-| Clarity and presentation (10) | REPORT headline, embedded plots, tables with the source CSV named; limitations in section 6 |
+| Technical depth (25) | REPORT sections 2-4 (two mechanisms and one interaction, each with its question, design and hypotheses; 13 hypotheses); HYPOTHESES |
+| Experimental rigor (25) | REPORT section 1 (configuration, controls); [reports/IMPLEMENTATION.md](reports/IMPLEMENTATION.md) (correctness checks, rule 9); `env.txt`; `tests/` |
+| Analysis and insight (30) | REPORT sections 2.2, 3.2-3.6 and 4.2, with the counters; four falsified hypotheses explained in section 6 |
+| AI-use/reproducibility (10) | REPORT section 5, [reports/AI-USE.md](reports/AI-USE.md); Reproduce below |
+| Clarity and presentation (10) | REPORT headline, embedded plots, tables with the source CSV named; limitations in section 7 |
 
 ## Layout
 - `src/` `chase.c` (pointer-chase layouts and cycle check), `kernels.c` (FMA throughput, FMA latency, streaming read), `plat_win.c` (timer, topology, pinning, verified allocation, per-CPU busy time), `a1bench.c` (plan-driven runner), `lp_holder.c` (boot-time large-page pool)
@@ -55,7 +55,7 @@ equivalents, REPORT section 2).
 - `data/raw/` `b2_20261211T112129Z/` (main run), `b2_20261211T114509Z/` (H1 rerun), `b2_20261211T115059Z/` (extension run), `vt_20261211T112716Z/`, `vt_20261211T114531Z/`, `vt_20261211T191823Z/` (VTune), `archive/` (the failed first capture); each run has a `meta.txt`
 - `data/processed/` processed tables and verdicts (`excluded.csv` lists the rows not used)
 - `plots/` figures used by the report
-- `reports/` REPORT, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
+- `reports/` REPORT, IMPLEMENTATION, RESULTS_TABLES (generated), HYPOTHESES, AI-USE, REQUIREMENTS_AUDIT
 - `env.txt` the environment capture (made by `tools/capture_env.sh` at the repository root)
 
 ## Reproduce (Git Bash with MSYS2 gcc and Python 3; Intel VTune for counters)

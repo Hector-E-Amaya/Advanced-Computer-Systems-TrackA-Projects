@@ -26,8 +26,8 @@ judgement: **answered**, **partial** (with the gap stated) or
 | PDF text | Evidence | Judgement |
 | --- | --- | --- |
 | "Run randomized stress tests with multiple threads and compare final state to a sequential reference where possible." | `tests/test_a4.c` T6 (overlapping keys, per-key insert/erase accounting), T7 (disjoint partitions compared exactly with a sequential replay), at 2, 4 and 8 threads for every strategy; T4 random sequential vs a reference set | answered |
-| "Use ThreadSanitizer, Helgrind, or an equivalent race-detection tool when available; if unavailable, explain why and provide stronger stress tests." | ThreadSanitizer and Helgrind on the Linux build (`tests/run_tests.sh`), each with mutant controls. Neither tool exists for the Windows MinGW build, so on the laptop the stress tests and the per-repetition correctness gate are the checks (report section 4.1). | answered. Before the audit, Helgrind was planned in `OVERVIEW.md` but not run; it was added (AI-USE A4-1). |
-| "Include at least one false-sharing experiment by comparing padded vs. unpadded counters, buckets, or metadata." | E4a (per-thread counters 8/64/128 bytes apart, plain and atomic, cores and SMT siblings), E4b (padded vs unpadded stripe metadata at 16 and 1024 stripes); report 4.2, 4.3 | answered (two experiments) |
+| "Use ThreadSanitizer, Helgrind, or an equivalent race-detection tool when available; if unavailable, explain why and provide stronger stress tests." | ThreadSanitizer and Helgrind on the Linux build (`tests/run_tests.sh`), each with mutant controls. Neither tool exists for the Windows MinGW build, so on the laptop the stress tests and the per-repetition correctness gate are the checks (report section 3.1). | answered. Before the audit, Helgrind was planned in `OVERVIEW.md` but not run; it was added (AI-USE A4-1). |
+| "Include at least one false-sharing experiment by comparing padded vs. unpadded counters, buckets, or metadata." | E4a (per-thread counters 8/64/128 bytes apart, plain and atomic, cores and SMT siblings), E4b (padded vs unpadded stripe metadata at 16 and 1024 stripes); report 3.2, 3.3 | answered (two experiments) |
 
 ## Workloads and evaluation
 
@@ -42,9 +42,9 @@ judgement: **answered**, **partial** (with the gap stated) or
 
 | PDF text | Evidence | Judgement |
 | --- | --- | --- |
-| "Explain why the fine-grained/atomic design helps or hurts relative to coarse locking." | Report 3.1 (why coarse fails: lock handoff per operation), 3.2 (why striping helps; where it stops: writes to shared bucket and node lines; insert-only), 3.3 (where the reader-writer lock hurts) | answered |
-| "Identify contention points and coherence hot spots." | The global lock word (3.1), the reader-writer lock word (3.3), packed stripes (4.3), the shared element count (5.1), bucket heads and nodes under striping (3.2), same-line counters (4.2); measured with counters in 5.2 (0.67 forwarded loads per update at 4 threads; 0.44 per same-line atomic increment) | answered |
-| "Use Amdahl's Law and cache-coherence reasoning to interpret scalability limits." | Karp-Flatt e(2), e(4) for every point (`e2_scaling.csv`); report 3.1 (e > 1: a growing handoff cost Amdahl has no term for), 3.2 (e > 0 with no serial section), 5.2 (clock and halted time); H8 | answered |
+| "Explain why the fine-grained/atomic design helps or hurts relative to coarse locking." | Report 4.1 (why coarse fails: lock handoff per operation), 4.2 (why striping helps; where it stops: writes to shared bucket and node lines; insert-only), 4.3 (where the reader-writer lock hurts) | answered |
+| "Identify contention points and coherence hot spots." | The global lock word (4.1), the reader-writer lock word (4.3), packed stripes (3.3), the shared element count (5.1), bucket heads and nodes under striping (4.2), same-line counters (3.2); measured with counters in 5.2 (0.67 forwarded loads per update at 4 threads; 0.44 per same-line atomic increment) | answered |
+| "Use Amdahl's Law and cache-coherence reasoning to interpret scalability limits." | Karp-Flatt e(2), e(4) for every point (`e2_scaling.csv`); report 4.1 (e > 1: a growing handoff cost Amdahl has no term for), 4.2 (e > 0 with no serial section), 5.2 (clock and halted time); H8 | answered |
 | "Discuss one concurrency bug, race, deadlock risk, or false-sharing issue that AI-generated code could easily miss." | Report section 6.1: the volatile-counter false-sharing benchmark that shows nothing (B4-1, measured on the laptop), two race-free bugs invisible to race detectors (mutants), and the benchmark's own false sharing (B4-2) | answered |
 
 ## Common requirements
@@ -54,7 +54,7 @@ judgement: **answered**, **partial** (with the gap stated) or
 | "AI-use note: describe what AI helped with and what was independently tested or modified." | `reports/AI-USE.md` (tools, what the AI generated, the student's decisions and concerns, every AI bug, test bug, gate, audit and review finding, the independent checks) | answered |
 | "Hypothesis-driven experiments: for each major experiment, state the expected trend before presenting results." | `reports/HYPOTHESES.md` (H1-H10, committed in 578a4f0 before the sweep) | answered |
 | "Controlled methodology: document hardware, OS, compiler/tool versions, flags, SMT, pinning, frequency/governor, and repetitions." | Report section 1; `env.txt` | answered. The frequency is documented and not fixed; the counter runs measure it (report 5.2). |
-| "Correctness and sanity checks: include reference outputs, randomized tests, invariants, or tool-based checks as appropriate." | Report sections 2 and 4.1 | answered |
+| "Correctness and sanity checks: include reference outputs, randomized tests, invariants, or tool-based checks as appropriate." | Report sections 2 and 3.1; `IMPLEMENTATION.md` (every check) | answered |
 | "Reproducible GitHub repository: code, build/run scripts, plotting scripts, raw data, processed data, and README." | `scripts/` (build, plans, run, process, plots), `data/raw/`, `data/processed/`, `README.md`; `tests/test_process.py` and `tests/test_process_vtune.py` reproduce the processed files byte for byte, and `reports/RESULTS_TABLES.md` is checked against them | answered |
 | "Negative/failure case: show where the chosen technique does not help, breaks down, or is misleading." | Report section 6.2 (catalog: reader-writer lock, padding at 1024 stripes, insert-only, SMT for a locked table, Amdahl's e, throughput hiding the tail; and ten naive or AI setups that would mislead) | answered |
 
@@ -63,8 +63,8 @@ judgement: **answered**, **partial** (with the gap stated) or
 | Category | Judgement |
 | --- | --- |
 | Correctness and implementation (25): "Operations correct under concurrency; invariants documented." | answered (report section 2) |
-| Synchronization comparison (25): "Coarse baseline plus second strategy with clear design reasoning." | answered (report section 3) |
-| Stress/race/false-sharing tests (20): "Randomized stress, race detection where available, and false-sharing experiment." | answered (report section 4) |
+| Synchronization comparison (25): "Coarse baseline plus second strategy with clear design reasoning." | answered (report section 4) |
+| Stress/race/false-sharing tests (20): "Randomized stress, race detection where available, and false-sharing experiment." | answered (report section 3) |
 | Experimental rigor (20): "Controlled thread scaling, counters, repetitions, and reproducible scripts." | answered: thread scaling, repetitions, scripts, and hardware counters (E7, report 5.2). |
 | Analysis and insight (25): "Contention, coherence, and Amdahl explanations." | answered. The coherence explanations are measured with counters (5.2); one, why lock lines show no forwarded loads, is stated as open. |
 | Report and AI-use quality (15): "Clear plots, concise writing, organized repo, and honest AI-use note." | answered (report section 6, `AI-USE.md`; the repository follows the layout of the student's earlier class submission) |

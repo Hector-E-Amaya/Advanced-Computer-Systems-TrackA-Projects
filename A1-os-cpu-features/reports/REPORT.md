@@ -36,11 +36,19 @@ Requirement-by-requirement check against the PDF:
   this 8 GB laptop 2 MiB pages are only obtainable at boot.
 - **AI-resilience checkpoint:** the FMA "throughput" kernel compiled to the
   latency kernel's single chain; caught by a physically impossible result,
-  fixed, regression-checked and rerun (section 4.1).
+  fixed, regression-checked and rerun (section 5.1).
 - **Hypotheses:** 8 confirmed (one only in the planned run), 4 falsified,
-  1 inconclusive (section 5).
+  1 inconclusive (section 6).
 
-## 1. System configuration and rigor (rubric: experimental rigor, 25)
+## 1. System configuration and methodology
+
+The PDF asks for two mechanisms and one interaction between them:
+
+| Part | Mechanism | Question |
+| --- | --- | --- |
+| M1 | SMT interference (microarchitectural) | How much does a thread slow down when its SMT sibling is busy, compared with a busy thread on another core? Does the answer depend on what the thread bottlenecks on? |
+| M2 | Large pages (memory management) | What does address translation cost at each TLB level, and how much of it do 2 MiB pages remove? |
+| Interaction | Large pages x SMT on the shared TLB | Does a busy sibling raise translation cost, and do 2 MiB pages remove that extra cost? |
 
 The source is `env.txt` (commit 7324198) unless stated otherwise.
 
@@ -60,59 +68,38 @@ The source is `env.txt` (commit 7324198) unless stated otherwise.
 | Counters | Intel VTune 2026.6, event-based sampling, elevated. Counts are sampled estimates (multiples of the sampling interval). |
 | Runs | `b2_20261211T112129Z` (all plans), `b2_20261211T114509Z` (H1 rerun after B1-11), `b2_20261211T115059Z` (H7 extension, rule 9 reruns, allocation repeats, H8), and `vt_20261211T112716Z` plus `vt_20261211T114531Z` (counters). Each folder's `meta.txt` holds the commit, uptime, free memory, power, load and plan hashes. |
 
-### 1.1 Correctness checks (PDF common requirement 4)
+**Correctness and background load.** The test suite passes (30 runner
+checks on the laptop, 36 portable checks), 7 deliberate bugs are each
+caught, and every raw row passed the gate (no
+migration, minimum time met, co-run overlap confirmed). This laptop idles
+at 15-22% CPU, so rule 9 flags 217 of the 935 timed repetitions in the
+main run; every point the flag could move was rerun, and no verdict
+changes. 17 of the 39 extension-run points could not be tested, so values
+from that run carry a caveat. Details:
+[IMPLEMENTATION.md](IMPLEMENTATION.md).
 
-- `tests/run_tests.sh` on the laptop (30 of 30 in its quick mode after the last change), including topology against env.txt, pinning read-back, page-by-page large-page verification, CSV invariants and seed determinism. 36 portable checks of the chase layouts and kernels (`tests/test_chase.c`).
-- 7 deliberate bugs (mutants), each caught by its test: power-of-two stride, two-cycle chase, wrong sibling, no affinity, silent 4 KiB fallback, missing co-runner, and the merged FMA chains of B1-11.
-- Every raw row passed the gate: no migration, minimum time met, co-run overlap confirmed, expected counts and seeds.
-- VTune counters were checked against first principles before use (AI-USE, development log, "Batch 2: run and correction gate"). For example, fma_tp now retires about 13 instructions per 5.4 cycles (IPC 2.33).
-- `tests/test_process.sh` regenerates every processed CSV from raw data and compares the bytes.
+## 2. Mechanism 1: SMT interference (microarchitectural behaviour)
 
-### 1.2 Interference from the rest of Windows (rule 9)
+### 2.1 Question, hypotheses and design
 
-Source: `data/processed/rule9_busy.csv`, `rule9_rerun.csv`.
+Fixed in [HYPOTHESES.md](HYPOTHESES.md) before any measurement (the PDF's required structure).
 
-This laptop idles at 15-22% total CPU, so rule 9's 10% threshold flags many repetitions: 217 of the 935 timed repetitions in the main run (sum of `n_busy_flagged` in `rule9_busy.csv`; the 33 excluded pre-fix H1 rows are not counted). The extension run started right after test runs (load 27/19/24%), so 416 of its 429 repetitions are flagged.
+| Item | Design |
+| --- | --- |
+| Question | How much does a thread slow down when its SMT sibling is busy, compared with a busy thread on another core? Does the answer depend on what the thread bottlenecks on? |
+| Microbenchmark | victim and co-runner run the same kernel (FMA throughput, FMA latency, DRAM chase, stream) with a start barrier and measured overlap |
+| Controlled variables | pinning (victim CPU 2, sibling 3, other core 4), clock measured (rule 10), interleaved points, 11 timed repetitions |
+| Metrics | slowdown S, S in cycles, IPC |
+| Expected failure mode | SMT does not hurt latency-bound work; a frequency drop can look like interference |
 
-Rule 9 says to rerun a point only where the flag moves the value. The value is the median, so:
+**Hypotheses (prediction; falsifier in HYPOTHESES.md).**
 
-- 60 points have a spread under 5%, so no subset of their repetitions can move the median by 5%.
-- 33 points have enough unflagged repetitions, and dropping the flagged ones moves the median by less than 5%.
-- In the main run and the H1 rerun, 5 points could not be tested (fewer than 3 unflagged repetitions) or moved. They were rerun together with their partner points (9 points in `rule9_rerun.csv`), and 6 of the 9 reran within 5% of the original.
-- The three that changed:
-  - Two packed controls (N = 256 and 512) were 9.5% and 6.5% high in the original, inflated by interference. The rerun values (1.38 ns) match every other control in the L1d range.
-  - H1 other-core went from 1.566 to 1.666 ns. Within the rerun, S_other is 1.666 / 1.524 = 1.09, still at or below 1.15.
-- No verdict changes.
-- The extension run itself (the H7 extension, the allocation repeats of 3.3, and the reruns above) was not rerun: 17 of its 39 points have fewer than 3 unflagged repetitions, so rule 9 is not met for them. (An earlier version of this section said that every untestable point was rerun. The closing audit found that this was wrong; AI-USE A-1.) The conclusions drawn from them are still bounded. The largest effect of the flag on any testable point is 7.5% (the E2a N = 512 control). The H7 knee is a 140% step (1.38 to 3.31 ns). The 3.3 discrepancy is a factor of 3, and it also appears in the tested interaction-run point (5.59 ns, not moved). So background load cannot have produced either conclusion, but the individual values from that run carry this caveat.
+- **H1**, FMA throughput: sibling S 1.7-2.1 (one thread already fills the FMA units); other-core S at most 1.15, any excess explained by frequency.
+- **H2**, FMA latency: sibling S at most 1.10 (one chain leaves the FMA units mostly idle).
+- **H3**, DRAM chase, 64 MiB, 2 MiB pages: both S at most 1.15 (each thread waits on DRAM latency).
+- **H4**, stream read, 64 MiB: S at least 1.30 in both placements (one shared DRAM channel), sibling and other-core within 10% of each other.
 
-## 2. Mechanisms and interaction (rubric: technical depth, 25)
-
-The PDF asks for two mechanisms and one interaction between them.
-
-| Part | Mechanism | Question |
-| --- | --- | --- |
-| M1 | SMT interference (microarchitectural) | How much does a thread slow down when its SMT sibling is busy, compared with a busy thread on another core? Does the answer depend on what the thread bottlenecks on? |
-| M2 | Large pages (memory management) | What does address translation cost at each TLB level, and how much of it do 2 MiB pages remove? |
-| Interaction | Large pages x SMT on the shared TLB | Does a busy sibling raise translation cost, and do 2 MiB pages remove that extra cost? |
-
-The PDF's required structure for each part, as fixed in
-[HYPOTHESES.md](HYPOTHESES.md) before any measurement:
-
-| | M1: SMT interference | M2: large pages | Interaction |
-| --- | --- | --- | --- |
-| Question | slowdown with a busy sibling vs a busy thread on another core | translation cost per TLB level; what 2 MiB pages remove | does a sibling raise translation cost, and do 2 MiB pages remove it? |
-| Microbenchmark | victim and co-runner run the same kernel (FMA throughput, FMA latency, DRAM chase, stream) with a start barrier and measured overlap | E2a: one line in each of N pages against a packed control in one 2 MiB page (Delta = test - control); E2b: chase over all lines of W bytes, 4 KiB vs 2 MiB | E2a's chase run by victim and co-runner over their own N pages, 4 KiB or packed control |
-| Controlled variables | pinning (victim CPU 2, sibling 3, other core 4), clock measured (rule 10), interleaved points, 11 timed repetitions | cache footprint held equal by the packed control, large pages verified page by page, data inside L2 | as M2, plus placements alone / sibling / other core |
-| Metrics | slowdown S, S in cycles, IPC | Delta(N) and its knees, B(W), walks and STLB hits per load | I(N) = S_4k / S_ctrl, and the additive Delta with and without a co-runner |
-| Expected failure mode | SMT does not hurt latency-bound work; a frequency drop can look like interference | large pages remove nothing inside L1 DTLB reach; they become unavailable when memory fragments | a statically split STLB; a turbo drop when the sibling wakes |
-| Hypotheses | H1-H4 | H5-H10 | H11-H13 |
-
-## 3. Analysis and insight (rubric: 30)
-
-Results tied to the OS and CPU mechanisms, the counters, and the failure
-modes. Sections 3.3, 3.6 and 3.7 hold the negative and unexplained cases.
-
-### 3.1 M1: SMT interference depends on the bottleneck
+### 2.2 Results: SMT interference depends on the bottleneck (H1-H4)
 
 ![m1_slowdown](../plots/m1_slowdown.png)
 
@@ -137,7 +124,30 @@ Source: `data/processed/m1_slowdown.csv`, `vtune.csv`.
   - Two siblings get only 2 x 64 / 6.85 = 18.7 GB/s, less than one thread alone. The siblings share one core's miss-handling resources (fill buffers, the L2 queue to memory), so the bottleneck moves from DRAM to the core.
   - The hypothesis assumed both placements share only the DRAM channel. That is the failure mode: "memory-bound" is not one resource.
 
-### 3.2 M2: translation cost by TLB level (E2a)
+## 3. Mechanism 2: large pages and the TLB (memory management)
+
+### 3.1 Question, hypotheses and design
+
+Fixed in [HYPOTHESES.md](HYPOTHESES.md) before any measurement (the PDF's required structure).
+
+| Item | Design |
+| --- | --- |
+| Question | What does address translation cost at each TLB level, and how much of it do 2 MiB pages remove? |
+| Microbenchmark | E2a: one line in each of N pages against a packed control in one 2 MiB page (Delta = test - control); E2b: chase over all lines of W bytes, 4 KiB vs 2 MiB |
+| Controlled variables | cache footprint held equal by the packed control, large pages verified page by page, data inside L2 |
+| Metrics | Delta(N) and its knees, B(W), walks and STLB hits per load |
+| Expected failure mode | large pages remove nothing inside L1 DTLB reach; they become unavailable when memory fragments |
+
+**Hypotheses (prediction; falsifier in HYPOTHESES.md).**
+
+- **H5**, E2a, 4 KiB: two knees, in [48, 96] pages (64-entry L1 DTLB) and [1536, 3072] pages (2048-entry STLB); Delta indistinguishable from 0 below the first.
+- **H6**: the step at the second knee (a two-level walk under VBS) is at least 3x the step at the first (an STLB hit).
+- **H7**, E2a, 2 MiB: one knee in [24, 48] pages (32-entry L1 DTLB for 2 MiB pages), Delta about 0 below it.
+- **H8**: right after a fresh boot a 2 MiB-page buffer of at least 256 MiB can be allocated; later in a session allocation fails (error 1450) before free memory runs out.
+- **H9**, E2b: B(64 KiB) within 0.95-1.05; B(W) at least 1.20 at 64 and 128 MiB.
+- **H10**, counters: between the knees most loads are STLB hits with under 0.1 walks per access; at least 0.5 walks per access at 8192 pages.
+
+### 3.2 Translation cost by TLB level (E2a; H5, H6, H10)
 
 ![e2a_tlb](../plots/e2a_tlb.png)
 
@@ -207,7 +217,27 @@ Source: `data/processed/e2b_benefit.csv`.
 - The page walk is cheap next to the miss it precedes: for 128 MiB the leaf page-table entries take 256 KiB, which stays cached, so a walk costs about one L2 or L3 hit.
 - This is the PDF's "where the technique does not help" case: large pages pay off when translation is a large share of the access (E2a), not when DRAM latency dominates.
 
-### 3.7 Interaction: a busy sibling raises translation cost
+## 4. Interaction: large pages x SMT on the shared TLB
+
+### 4.1 Question, hypotheses and design
+
+Fixed in [HYPOTHESES.md](HYPOTHESES.md) before any measurement (the PDF's required structure).
+
+| Item | Design |
+| --- | --- |
+| Question | Does a busy sibling raise translation cost, and do 2 MiB pages remove that extra cost? |
+| Microbenchmark | E2a's chase run by victim and co-runner over their own N pages, 4 KiB or packed control |
+| Controlled variables | as M2, plus placements alone / sibling / other core |
+| Metrics | I(N) = S_4k / S_ctrl, and the additive Delta with and without a co-runner |
+| Expected failure mode | a statically split STLB; a turbo drop when the sibling wakes |
+
+**Hypotheses (prediction; falsifier in HYPOTHESES.md).**
+
+- **H11**: at 1536 pages per thread (the pair's 3072 overflow the STLB), I_sibling at least 1.20 and I_other within 0.95-1.05.
+- **H12**: at 512 pages per thread (the pair fits), I_sibling within 0.95-1.05.
+- **H13**: at 6144 pages per thread (the victim already misses alone), I_sibling at most 1.10.
+
+### 4.2 Results: a busy sibling raises translation cost (H11-H13)
 
 ![interaction](../plots/interaction.png)
 
@@ -272,9 +302,11 @@ runs the victim chase); per-load values use its own counts.
   The counters point to the data's L3 misses rather than translation, but
   that is from a different run, so it is a lead, not a result.
 
-## 4. AI-resilience checkpoint, pitfalls and AI use (rubric: AI-use/reproducibility, 10)
+## 5. AI-resilience checkpoint and pitfalls
 
-### 4.1 AI-resilience checkpoint (PDF A1 requirement)
+
+
+### 5.1 AI-resilience checkpoint (PDF A1 requirement)
 
 The plausible but flawed design is B1-11 in [AI-USE.md](AI-USE.md).
 
@@ -285,9 +317,9 @@ The plausible but flawed design is B1-11 in [AI-USE.md](AI-USE.md).
 - Fix: distinct starting values. A regression check counts the distinct FMA registers in the generated code (10), and a mutant with equal starts must fail it.
 - H1 was rerun. The wrong data stays in the raw folder and is excluded, listed in `data/processed/excluded.csv`.
 
-### 4.2 Catalog: every case where a technique did not help or a naive setup would mislead
+### 5.2 Catalog: every case where a technique did not help or a naive setup would mislead
 
-Section 4.1 is the featured case. The tables list every such case found
+Section 5.1 is the featured case. The tables list every such case found
 during the project (PDF common requirement 6). IDs such as B1-11, W4 or
 "concern 2" refer to [AI-USE.md](AI-USE.md).
 
@@ -298,34 +330,34 @@ during the project (PDF common requirement 6). IDs such as B1-11, W4 or
 | A1 | 2 MiB pages speed up a random chase over a large working set | B = 1.081 at 64 MiB and 1.096 at 128 MiB (predicted >= 1.20); neither difference counts under rule 8 | the walk's page-table entries stay cached, so a walk costs about one L2 or L3 hit next to a 91-96 ns DRAM miss | 3.6, `e2b_benefit.csv` |
 | A2 | 2 MiB pages help a small working set | Delta 0.00 for N <= 64 pages; B(64 KiB) = 0.999 | every translation already hits the L1 DTLB | 3.2, 3.6 |
 | A3 | Large pages can be requested when needed | one hour into the session, one 2 MiB page succeeds and 4 MiB fails (error 1450) with 1887 MiB free | physical memory fragments; only a holder started at boot keeps a pool | 3.5, `h8_large_pages.csv` |
-| A4 | A second hardware thread adds throughput | FMA throughput: S = 1.87 per thread (one thread already fills the FMA units); stream: two siblings 18.7 GB/s, below one thread's 20.5 | the siblings share the FMA ports, and one core's miss-handling resources | 3.1, `m1_slowdown.csv` |
+| A4 | A second hardware thread adds throughput | FMA throughput: S = 1.87 per thread (one thread already fills the FMA units); stream: two siblings 18.7 GB/s, below one thread's 20.5 | the siblings share the FMA ports, and one core's miss-handling resources | 2.2, `m1_slowdown.csv` |
 | A5 | The STLB knee is a fixed 2048 pages | Delta at 1536 pages is 1.92 ns in the planned run but 5.59-6.08 ns in five other allocations | usable STLB capacity depends on the address layout, or on what Windows runs on the sibling | 3.3, `alloc_repeat.csv` |
 
 **B. A naive or AI-generated setup or claim would have misled**
 
 | # | Naive setup / claim | What it would have reported | Caught by, and fix | Evidence |
 | --- | --- | --- | --- | --- |
-| B1 | FMA "throughput" kernel with 10 accumulators started at the same value (AI-written) | a latency chain measured as throughput; a sibling result faster than 2 FMA ports allow | Batch 2 gate, VTune IPC and disassembly (B1-11, W3); distinct starts, a register-count check and a mutant; H1 rerun | 4.1, `excluded.csv` |
+| B1 | FMA "throughput" kernel with 10 accumulators started at the same value (AI-written) | a latency chain measured as throughput; a sibling result faster than 2 FMA ports allow | Batch 2 gate, VTune IPC and disassembly (B1-11, W3); distinct starts, a register-count check and a mutant; H1 rerun | 5.1, `excluded.csv` |
 | B2 | A random chase over a growing working set as the TLB benchmark (the AI's first design) | TLB, cache, DRAM traffic and locality changing at once | **concern 2**: E2a with a packed control isolates translation | 2, 3.2 |
 | B3 | A knee at 1.5x the L2-resident time | a "TLB knee" at the L2 boundary (1.25 MiB), and STLB reach (8 MiB) indistinguishable from L3 | **concern 3**: knees defined on Delta(N) (rule 7) | 3.2 |
 | B4 | One large-page allocation per test group | error 1450 per group and a restart per run | **concern 7**, B1-6: one verified pool per sweep | 1 |
 | B5 | "Close your apps" and "large pages need elevation" (AI claims) | wasted restarts; a wrong setup requirement | W1, W2: measured and retracted | AI-USE |
 | B6 | A 64 MiB large-page allocation as a code test | a failing test caused by the machine's memory state, not the code | B1-7: the test checks one verified page; the refusal became H8 evidence | 3.5 |
 | B7 | `expect "msg $(tail ...)" $?` in the test runner | a failing test printed as PASS | B1-8: status saved first; A/B in bash | AI-USE |
-| B8 | A start gate waiting for CPU load under 15% | a run that waits 10 minutes and fails on this laptop (idle load 15-22%) | **concern 9**: the gate excludes only start-up bursts; load is recorded per repetition (rule 9) | 1.2 |
-| B9 | A ratio of ratios, I = S_4k / S_ctrl (the AI-written H12 metric) | I = 0.63 although translation cost did not change (Delta 1.91 vs 1.92) | W4: the additive Delta is reported beside the frozen metric | 3.7 |
-| B10 | VTune's "PASS" as proof the counters are right | it only meant that a report existed | each counter checked against a first-principles estimate before use | 1.1 |
+| B8 | A start gate waiting for CPU load under 15% | a run that waits 10 minutes and fails on this laptop (idle load 15-22%) | **concern 9**: the gate excludes only start-up bursts; load is recorded per repetition (rule 9) | [IMPLEMENTATION.md](IMPLEMENTATION.md) (rule 9) |
+| B9 | A ratio of ratios, I = S_4k / S_ctrl (the AI-written H12 metric) | I = 0.63 although translation cost did not change (Delta 1.91 vs 1.92) | W4: the additive Delta is reported beside the frozen metric | 4.2 |
+| B10 | VTune's "PASS" as proof the counters are right | it only meant that a report existed | each counter checked against a first-principles estimate before use | [IMPLEMENTATION.md](IMPLEMENTATION.md) |
 | B11 | A packed control rising at the L1d boundary | a cache step mistaken for a TLB step | Delta = test - control removes it | 3.2 |
 | B12 | Report claims not traced to data | "every untestable point was rerun", "269 of 1056", the turbo drop overstated; wrong section numbers in the scorecard | closing audit A-1 to A-3 and the final review (R-1) | AI-USE |
 
-## 5. Hypotheses scorecard
+## 6. Hypotheses scorecard
 
 Source: `data/processed/verdicts.csv`.
 
 | # | Prediction (short) | Measured | Verdict |
 | --- | --- | --- | --- |
 | H1 | FMA throughput: sibling S 1.7-2.1, other S <= 1.15 | sibling 1.866, other 1.036 | confirmed |
-| H2 | FMA latency: sibling S <= 1.10 | sibling 0.822, other 1.010 | confirmed (sibling is faster, see 3.1) |
+| H2 | FMA latency: sibling S <= 1.10 | sibling 0.822, other 1.010 | confirmed (sibling is faster, see 2.2) |
 | H3 | DRAM chase: both S <= 1.15 | sibling 1.023, other 1.022 | confirmed |
 | H4 | Stream: both S >= 1.30, within 10% of each other | sibling 2.195, other 1.729 (27% apart) | falsified |
 | H5 | 4 KiB knees in [48,96] and [1536,3072] | (64,96] and (1536,2048] in the planned run | confirmed in the planned run; the second knee did not reproduce (3.3) |
@@ -335,17 +367,17 @@ Source: `data/processed/verdicts.csv`.
 | H9 | B(64 KiB) ~ 1; B >= 1.20 at 64 and 128 MiB | 0.999, 1.081, 1.096 | falsified (3.6) |
 | H10 | walks per load < 0.1 between the knees, >= 0.5 at N = 8192 | 0.000-0.003, and 0.580 | confirmed |
 | H11 | N = 1536: I_sibling >= 1.20, I_other 0.95-1.05 | 2.297 and 1.007 | confirmed |
-| H12 | N = 512: I_sibling 0.95-1.05 | 0.626 | falsified (metric flaw, see 3.7) |
-| H13 | N = 6144: I_sibling <= 1.10 | 2.031 | falsified (3.7) |
+| H12 | N = 512: I_sibling 0.95-1.05 | 0.626 | falsified (metric flaw, see 4.2) |
+| H13 | N = 6144: I_sibling <= 1.10 | 2.031 | falsified (4.2) |
 
 Of the 13 hypotheses, 8 are confirmed (H5 only in the planned run), 4 are falsified and 1 is inconclusive.
 
-## 6. Limitations
+## 7. Limitations
 
 - One machine and one boot. Each verdict comes from one run of interleaved points, as rule 2 requires. Section 3.3 shows that page-walk-bound points can move between runs.
 - VTune counts are sampled. Small counts (one sampling interval) are coarse. Counters were collected for the H10, rule 10 and H13 runs only, not for every point.
 - The STLB sizes come from Sunny Cove documentation, because CPUID leaf 0x18 is empty under the hypervisor. The knees agree with them.
-- The cause of the H2 latency change with a busy sibling, and of the cross-core walk cost at N = 6144, was not isolated. The H13 counter run (3.7) rules out longer walks and points to L3 misses, but it did not reproduce the main run's sibling slowdown.
+- The cause of the H2 latency change with a busy sibling, and of the cross-core walk cost at N = 6144, was not isolated. The H13 counter run (4.2) rules out longer walks and points to L3 misses, but it did not reproduce the main run's sibling slowdown.
 
 Build, test, measurement and processing commands are in
 [../README.md](../README.md).

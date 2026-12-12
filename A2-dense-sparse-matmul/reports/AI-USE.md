@@ -8,7 +8,7 @@
   Control session that could build, test and run the measurements but
   never commit.
 - gcc 16.2 (MSYS2) and Python 3 on the laptop. No VTune run for A2 (R8;
-  REPORT section 6).
+  REPORT section 10).
 
 ## What the AI generated
 - All source (`src/`: the platform layer reused from A1, matrices and the
@@ -45,6 +45,7 @@ is the development log at the end of this note.
 | 7 | The AI-resilience checkpoint must be an actual observed failure, not a predetermined conclusion. | Valid. The overview named which designs would lose before any run. The PDF's A2 checkpoint is a measured case: "an apparently optimized implementation loses due to layout, memory bandwidth, sparsity structure, or conversion overhead". (In the first reply to this concern the AI said the checkpoint would come from the bug log, e.g. B1-1; that mixed up the checkpoint with the AI-use note and was wrong.) | Each candidate is a hypothesis with a falsifier in HYPOTHESES.md (column-major B with gathers vs row-major; the widest SpMM tile at small N; 8 threads with SMT vs 4; SpMM at high density and with its conversion). The report shows only the case(s) the data actually show, and says so if a candidate did not lose. AI bugs (B1-1, ...) stay in this log, separately. |
 | 8 | "an hour is that really necessary, there has got be a more effecient way of doing it while maintaining the quality" | Valid, and the AI was wrong: "about an hour" was quoted before the sweep was costed. Costed point by point it was about 280 points x ~4.5 s = 21-25 min at 11 repetitions of >= 200 ms. | Cut by arithmetic: 7 repetitions of >= 100 ms (calls sized to 1.5x, so ~150 ms each; the timer resolves 100 ns and the busy logger's 15.6 ms tick is still < 11% of a repetition); thread counts 1 and 4 only, with 2 and 8 only in E2; structures only at the 2048 size and 4 threads; the naive kernel only up to n = 1024; 4096 only at 4 threads; crossover refinement only where a sign change is found. About 200 points x ~1.4 s + the few slow points: target about 10 minutes, printed by the runner's dry-run before it starts. Quality check kept: if the median of a point's 7 repetitions has a spread (max-min)/median above 10%, that point is rerun once automatically. |
 | 9 | Every audit must check that the work "actually relates to what is being asked for", not only that it is correct. | Valid. | [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md) quotes every A2 requirement and rubric item with its evidence and a judgement. |
+| 10 | "for the report you had a section of implementation and correctness. where in the previous project the report md file was formatted like an actual report with the graphs and points following what the guidelines wanted" (raised after formatting all four projects) | Valid. The report opened with an implementation and correctness section and grouped the experiments under rubric headings instead of the PDF's required experiments. | REPORT sections now follow the PDF's required experiments in order: correctness and single-thread baselines (2), SIMD and threading speedup (3), break-even (4), working set (5), roofline (6), layout, tiling and conversion (7), AI-resilience checkpoint (8). Each opens with the expected trend from HYPOTHESES.md. Kernel and test detail moved to [IMPLEMENTATION.md](IMPLEMENTATION.md). Section 2 adds a single-thread baseline table whose values come from `e2_speedup.csv`; no measured number changed. |
 
 Concerns 1-8 were raised on the overview, before any code was run, and
 each changed the plan: the scalar baseline check with a negative control
@@ -61,10 +62,10 @@ Each row is detailed in the development log.
 | --- | --- | --- |
 | B1-1 | Calls per repetition were calibrated from one (slow, start-up) call: `bw_read` repetitions ran 26 ms against a 50 ms minimum | Calibration doubles a batch of calls until it lasts a quarter of the minimum, then aims at 1.5x the minimum |
 | T-1 | The append check compared rows from two different runs, so it failed at random (3 of 8 trials on the laptop) on correct code | The appended rows must form one complete block under one header |
-| G2-1 | 44 of 207 main points had every repetition busy-flagged. In the dense series, whose time should not depend on density, the 12 such points ran 1.29 +- 0.21 of the series median against 1.00 +- 0.03 for the others | Every such point rerun once under a rule fixed before the rerun; both kept in `g2_rerun.csv`; 2 of 44 flagged again and named in REPORT 3.2 |
-| G2-2 | One refine2 point has 11 repetitions at 85-99 ms, under the 100 ms minimum | Kept and reported (`checks.csv`, REPORT 2) |
+| G2-1 | 44 of 207 main points had every repetition busy-flagged. In the dense series, whose time should not depend on density, the 12 such points ran 1.29 +- 0.21 of the series median against 1.00 +- 0.03 for the others | Every such point rerun once under a rule fixed before the rerun; both kept in `g2_rerun.csv`; 2 of 44 flagged again and named in REPORT 4.1 |
+| G2-2 | One refine2 point has 11 repetitions at 85-99 ms, under the 100 ms minimum | Kept and reported (`checks.csv`, REPORT 1) |
 | P-1 | The first roofline drew only the DRAM roof, so low-density SpMM points seemed to beat their roof | L3 and L2 roofs drawn; points above the DRAM roof hollow and labelled |
-| E4 | Not a bug: identical full matrices took 1.39x as long in the power-law group | Reported as a run-condition effect that limits what E4 can claim (REPORT 3.3) |
+| E4 | Not a bug: identical full matrices took 1.39x as long in the power-law group | Reported as a run-condition effect that limits what E4 can claim (REPORT 4.2) |
 | A-1 to A-4 | Closing audit: width 32's ratio written backwards; an SMT gain stated for both SpMM kernels; no frequency row; the mutant check read grep's `$?` | Each corrected; the mutant suite rerun |
 | F-1 | Final review: six bookkeeping `malloc` calls in `a2bench.c` were unchecked, and `process.py` imported a module it never used | `xmalloc` (stops with "out of memory"); import removed. Suite 20/20; reprocessing still byte-identical |
 
@@ -76,7 +77,7 @@ in the number-by-number check (development log, Batch 3).
 | # | Claim | What the evidence showed | Correction |
 | --- | --- | --- | --- |
 | W1 | The full sweep needs "about an hour" (overview) | Costed point by point it was 21-25 minutes at the planned settings | Concern 8: the sweep was cut by arithmetic to about 10 minutes, keeping the spread rule |
-| W2 | The AI-resilience checkpoint would come from the bug log (first reply to concern 7) | That mixed up the PDF's measured checkpoint with the AI-use note | Checkpoint taken only from cases the data show (REPORT 4.1) |
+| W2 | The AI-resilience checkpoint would come from the bug log (first reply to concern 7) | That mixed up the PDF's measured checkpoint with the AI-use note | Checkpoint taken only from cases the data show (REPORT 8.1) |
 | W3 | Roofline points above the DRAM roof could be drawn as ordinary points (P-1) | It reads as kernels beating their roof | Cache roofs and hollow points |
 
 ## Rejected data
@@ -162,13 +163,13 @@ git log (the last commit before the submission formatting is 4ad39d6).
   original median time (0.45-1.02x); 2 of the 44 points were all-flagged
   again, among them the dense point (4 threads, N = 64, 0.1%) that alone
   makes H5 fail. Under the rule fixed before the rerun it stays in, and
-  the report says so (section 3.2). refine2 added the bracket 0.2-0.5 for
+  the report says so (section 4.1). refine2 added the bracket 0.2-0.5 for
   4 threads, N = 64.
 - **G2-2 (gate finding: short repetitions).** One refine2 point (dense,
   4 threads, N = 64, d = 42.9%) has 11 of 14 repetitions at 85-99 ms,
   below the 100 ms minimum: its calibration ran during a slow interval,
   so the call count came out low. Kept and reported (`checks.csv`, report
-  section 2): the timer resolves 100 ns, and the 100 ms minimum exists for
+  section 1): the timer resolves 100 ns, and the 100 ms minimum exists for
   the busy logger's 15.6 ms tick. `process.py` now writes `checks.csv`
   with the run-level checks per stage, so these numbers trace to a file.
 
@@ -186,7 +187,7 @@ git log (the last commit before the submission formatting is 4ad39d6).
   roofs are drawn at 1 thread, points above the DRAM roof are hollow and
   labelled "inputs in cache", and the 4-thread panel says that no cache
   roof was measured. Every hollow 1-thread point is under the L2 roof.
-- **Finding the AI did not expect (report 3.3).** At 100% density the
+- **Finding the AI did not expect (report 4.2).** At 100% density the
   three E4 structures are the same full matrix, yet power-law took 1.39x
   as long as uniform, with the unflagged median the same. This is a
   cross-group run-condition effect that the busy logger does not see; the
@@ -213,9 +214,9 @@ precision except:
 
 | # | Finding | Fix |
 | --- | --- | --- |
-| A-1 | Report 3.6 (then 4.6) said width 32 was the slowest at N = 512 "(0.97 of width 8's time)". That has the ratio backwards: width 32 takes 2.296 ms and width 8 takes 2.234 ms, so width 32 takes 1.03 times width 8's time. The verdict table ("8/32 time 0.97") and the verdict were right. | Reworded with both directions stated. |
-| A-2 | Report 3.1 (then 4.1) said "SMT adds 13-25%" for sparse in general. That holds for the SIMD SpMM only; the scalar SpMM gains 1-7%. | The kernel is now named. Section 7 (then 8) already said "SIMD SpMM". |
-| A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row; R8 and the limitations covered it. | Row added to report 2: Balanced plan, turbo hidden, not measured, efficiency against peak_fma at the same thread count. |
+| A-1 | Report 7.1 (then 4.6) said width 32 was the slowest at N = 512 "(0.97 of width 8's time)". That has the ratio backwards: width 32 takes 2.296 ms and width 8 takes 2.234 ms, so width 32 takes 1.03 times width 8's time. The verdict table ("8/32 time 0.97") and the verdict were right. | Reworded with both directions stated. |
+| A-2 | Report 3 (then 4.1) said "SMT adds 13-25%" for sparse in general. That holds for the SIMD SpMM only; the scalar SpMM gains 1-7%. | The kernel is now named. Section 11 (then 8) already said "SIMD SpMM". |
+| A-3 | PDF common requirement 3 names "frequency/governor". The environment table had no frequency row; R8 and the limitations covered it. | Row added to report 1: Balanced plan, turbo hidden, not measured, efficiency against peak_fma at the same thread count. |
 | A-4 | Found during A4 testing: the mutant loop in `tests/run_tests.sh` built its message with `$(grep -c FAIL ...)` and then passed `$?`, which bash had already set to grep's status. The check therefore meant "the output has a FAIL line", not "the mutant exited non-zero". Every recorded mutant result still holds (each had failing checks, which is the stricter test), but the code did not do what it said. | Status saved before the message; caught now means exit non-zero and at least one FAIL line. Suite rerun in the cloud: all mutants caught. |
 
 PDF requirements map, checked: square and rectangular sizes, densities
@@ -223,8 +224,8 @@ PDF requirements map, checked: square and rectangular sizes, densities
 and SpMM tile width (E7), scalar and SIMD single-thread baselines,
 SIMD-only, threads-only and combined effects (E2), the cross-over plot
 with d* (E3), working-set sweep (E5), roofline with measured roofs (E6),
-the AI-resilience case (report 4.1), conversion amortization (E8),
-limitations and recommendations (report 6, 7). The requirement-by-requirement judgement (Hector: does the work answer what is asked?) is in `reports/REQUIREMENTS_AUDIT.md`. Nothing is off-target. C's layout is not varied (the PDF says "where helpful").
+the AI-resilience case (report 8.1), conversion amortization (E8),
+limitations and recommendations (report 10, 11). The requirement-by-requirement judgement (Hector: does the work answer what is asked?) is in `reports/REQUIREMENTS_AUDIT.md`. Nothing is off-target. C's layout is not varied (the PDF says "where helpful").
 
 #### Final review pass (2026-12-11, after the counters)
 

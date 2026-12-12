@@ -56,6 +56,7 @@ log at the end of this note.
 | 8 | "am i going to have to rerun all the tests?? we need to improve effeciency on progress being made" | Valid. Rerunning unchanged code costs Hector a wait and proves nothing new. | `run_tests.sh --quick` reruns only what depends on the runner and on large pages. Laptop runs are batched so each one needs at most one action from Hector, and push approval is asked in advance ("push if it all passes"). |
 | 9 | "but that will never happen, wdym go quiet": the run script waited for CPU load under 15%, which this laptop may never reach. | Partly valid. Measured: idle total load is 15-22% (per CPU 7-32%) from Windows services, the Claude app and its remote session; it did dip under 15% twice (4/4/8% and 25/11/4%), so the wait was not endless, and it already stopped with an error after 10 minutes. But "quiet" was the wrong word and 15% was set without measuring the idle baseline: on this machine it would often have waited 10 minutes and then failed. | The gate now only excludes start-up bursts (search indexing measured at 40-90%): 3 samples under 30%, at most 10 minutes, then a loud error. Background load during the run is recorded per repetition and analysed under rule 9, not used to block. The measurement run is started by Hector in his own elevated Git Bash with the remote session stopped, so Claude's session adds no load. |
 | 10 | Every audit must check that the work "actually relates to what is being asked for", not only that it is correct. | Valid. | [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md) quotes every A1 requirement and rubric item with its evidence and a judgement. |
+| 11 | "for the report you had a section of implementation and correctness. where in the previous project the report md file was formatted like an actual report with the graphs and points following what the guidelines wanted" (raised after formatting all four projects) | Valid. The report opened with configuration, correctness and rule-9 process detail, and put the PDF's per-mechanism structure in one table, apart from the results. | REPORT reorganized by the PDF's Required Structure: section 2 is mechanism 1 (question, hypotheses, design, then results), section 3 mechanism 2, section 4 the interaction, section 5 the AI-resilience checkpoint. Correctness checks and the rule-9 treatment moved to [IMPLEMENTATION.md](IMPLEMENTATION.md), with a summary in REPORT section 1. No measured number changed. |
 
 Concerns 2-6 were raised on the overview and changed the design before
 any measurement: E2a with its packed control (concern 2), knees on
@@ -74,12 +75,12 @@ Each row is detailed, with its regression check, in the development log.
 | B1-3, B1-8, T-1 | Test bugs: a measured column in the determinism check; `$?` read after a `$(...)` so a failing test printed PASS; one wrong test expectation | Fixed; A/B in bash for B1-8 |
 | B1-4, B1-5, B1-10 | Laptop-only build and test failures (the `TMP` variable, gcc 16.2 warnings) | Fixed; the laptop build is the check |
 | B1-6, B1-7, B1-9 | Large pages: one allocation per test group; a code test that measured the machine's free memory; no 2 MiB page at all 9 minutes after boot | One verified pool per sweep; the boot-time holder (D7); the 64 MiB refusal became H8 evidence |
-| B1-11 | The FMA "throughput" kernel compiled to one chain (the AI-resilience checkpoint, REPORT 4.1) | Distinct starting values, a generated-code check, mutant `MUTANT_FMA_SAME_INIT`, H1 rerun |
+| B1-11 | The FMA "throughput" kernel compiled to one chain (the AI-resilience checkpoint, REPORT 5.1) | Distinct starting values, a generated-code check, mutant `MUTANT_FMA_SAME_INIT`, H1 rerun |
 | B2-1 | A chained laptop command stopped with no message | ERR trap prints the failing line |
 | B3-1 to B3-4 | The 2 MiB series ended one size too early; the STLB knee moved between allocations; `process.py` read every CSV as timing data; `diff -r` compared `.gitkeep` | Extension plan; reported as a negative result (REPORT 3.3); header check with a fixture; `diff -x .gitkeep` |
-| A-1 to A-4 | Closing audit: "every untestable point was rerun" was not true for the extension run; "269 of 1056" did not trace to a CSV; the turbo drop was overstated; the TSC rate was assumed | Each corrected and bounded in REPORT 1.2 and 3.1 |
-| H13-1, H13-2 | The counter run did not reproduce the sibling slowdown; an interrupted first attempt | Counters describe their own run only (REPORT 3.7); only the complete run is used |
-| R-1 | Scorecard references for H12 and H13 pointed to the SMT section, not the interaction section, and H9 cited no section | Fixed while formatting (now 3.7 and 3.6) |
+| A-1 to A-4 | Closing audit: "every untestable point was rerun" was not true for the extension run; "269 of 1056" did not trace to a CSV; the turbo drop was overstated; the TSC rate was assumed | Each corrected and bounded in REPORT 1.2 (now IMPLEMENTATION.md, rule 9) and 2.2 |
+| H13-1, H13-2 | The counter run did not reproduce the sibling slowdown; an interrupted first attempt | Counters describe their own run only (REPORT 4.2); only the complete run is used |
+| R-1 | Scorecard references for H12 and H13 pointed to the SMT section, not the interaction section, and H9 cited no section | Fixed while formatting (now 4.2 and 3.6) |
 
 ## AI errors caught and retracted
 
@@ -344,7 +345,7 @@ unflagged repetitions moved under 5% (33 points); the 5 untestable or
 moved points of the main and H1 runs were rerun with their partners, and 6
 of 9 matched within 5% (the extension run's own 17 untestable points were
 not rerun: closing audit A-1). The 3 that changed do not change any verdict
-(report 1.2). The extra run started at 27/19/24% load (right after the test
+(IMPLEMENTATION.md, rule 9). The extra run started at 27/19/24% load (right after the test
 runs) and has 98% of rows flagged; that is recorded, not hidden.
 
 #### Where the AI was wrong
@@ -390,7 +391,7 @@ failures), and `tests/test_chase.c` (36/36) and `tests/test_process.sh`
 
 | # | Finding | Fix |
 | --- | --- | --- |
-| A-1 | Report 1.2 and this log said every point that rule 9 could not test was rerun. In fact the extension run (H7 extension, allocation repeats, rule 9 reruns) has 17 of 39 points with fewer than 3 unflagged repetitions, and they were not rerun. | Report 1.2 now states this and bounds it: the largest flag effect on any testable point is 7.5%, while the H7 knee is a 140% step and the 4.3 discrepancy is 3x (also seen in a tested point). No verdict changes. |
+| A-1 | Report 1.2 and this log said every point that rule 9 could not test was rerun. In fact the extension run (H7 extension, allocation repeats, rule 9 reruns) has 17 of 39 points with fewer than 3 unflagged repetitions, and they were not rerun. | Report 1.2 (now IMPLEMENTATION.md, rule 9) states this and bounds it: the largest flag effect on any testable point is 7.5%, while the H7 knee is a 140% step and the 4.3 (now REPORT 3.3) discrepancy is 3x (also seen in a tested point). No verdict changes. |
 | A-2 | "269 of 1056 in the main run" counted the warm-up rows and the excluded pre-fix H1 rows. The figure was not in any processed CSV. | Replaced by 217 of the 935 timed repetitions, the sum of `n_busy_flagged` in `rule9_busy.csv`. |
 | A-3 | H1 other-core: "the small rest is the two-core turbo drop" overstated it. The clock drop explains about a third of the 3.6%, and the remaining 2% is under the rule 8 threshold. | Reworded with the numbers. |
 | A-4 | Not an error: the cycle counts assumed a 2.0 GHz TSC. | The TSC rate measured against QPC on this laptop (1.997 GHz, A3 run log) is now cited, so the 3.59 GHz clock is a measured figure. |

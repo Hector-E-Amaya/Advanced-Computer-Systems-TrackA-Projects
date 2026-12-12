@@ -35,7 +35,7 @@ check against the PDF: [REQUIREMENTS_AUDIT.md](REQUIREMENTS_AUDIT.md).
   mutants are race-free bugs that no race detector reports.
 - **Hypotheses:** 5 confirmed, 3 falsified, 2 inconclusive (section 7).
 
-## 1. System configuration and rigor (rubric: experimental rigor, 20)
+## 1. System configuration and methodology
 
 The source is `env.txt` (captured at commit 578a4f0), unless stated
 otherwise. Same laptop as A1 to A3.
@@ -71,12 +71,19 @@ repetitions land in each.
 run; its method (two runs per configuration, difference of the two) is in
 section 5.2.
 
-## 2. Implementation and correctness (rubric: correctness and implementation, 25)
+**Workloads and sizes.** Workloads (E2): lookup-only (50% hits); insert-only (from empty to n
+keys, threads insert disjoint parts); update-heavy (50% insert, 50%
+erase); mixed 70/30 (70% find, 15% insert, 15% erase). Table sizes are
+n = 10^4, 10^5 and 10^6 keys. The table is about 0.3 MiB at 10^4 (inside
+one core's L2), 3.1 MiB at 10^5 (inside L3) and 31 MiB at 10^6 (DRAM).
+Threads: 1, 2, 4 and 8. 8 is every logical CPU of this machine, so 16 is
+not possible.
+
+## 2. Data structure and synchronization strategies
 
 How does a hash table behind one global lock compare with the same table
 behind lock striping? Where do lock contention, coherence traffic and
-false sharing set the limits of each? How much of the measured scaling
-can Amdahl's law explain? All code is my own (`src/ht.c`).
+false sharing set the limits of each? All code is my own (`src/ht.c`).
 
 | Part | Design |
 | --- | --- |
@@ -88,60 +95,140 @@ can Amdahl's law explain? All code is my own (`src/ht.c`).
 
 Invariants (I1-I5), the lock order and the memory-safety argument are
 written in the header of `src/ht.c`; the tests check every invariant
-(this section and 4.1). In short: a key lives only in its own bucket's chain; no key
+([IMPLEMENTATION.md](IMPLEMENTATION.md) and section 3.1). In short: a key lives only in its own bucket's chain; no key
 appears twice; each stripe's count equals its nodes; chains have no
 cycles; a node is in exactly one chain or free list. `insert`, `find` and
 `erase` hold exactly one stripe lock and take nothing else while holding
 it. `size` takes all stripe locks in ascending order. No cycle of waits
 can therefore form.
 
-Workloads (E2): lookup-only (50% hits); insert-only (from empty to n
-keys, threads insert disjoint parts); update-heavy (50% insert, 50%
-erase); mixed 70/30 (70% find, 15% insert, 15% erase). Table sizes are
-n = 10^4, 10^5 and 10^6 keys. The table is about 0.3 MiB at 10^4 (inside
-one core's L2), 3.1 MiB at 10^5 (inside L3) and 31 MiB at 10^6 (DRAM).
-Threads: 1, 2, 4 and 8. 8 is every logical CPU of this machine, so 16 is
-not possible.
+A randomized test of 200,000 operations is checked against a sequential
+reference set, 5 deliberate
+bugs (mutants) are each caught, and the runner checks the invariants
+after every timed repetition (0 failures in 1,848). The full list of
+checks is in [IMPLEMENTATION.md](IMPLEMENTATION.md); the stress and
+race-detection results are in section 3.1.
 
-**Correctness checks** (the stress and race-detection tests are in section 4.1):
+## 3. Correctness under stress, race detection and false sharing
 
-- `tests/test_a4.c` (59 checks), for every strategy: bad configurations,
-  the stripe layout, every key taking its bucket's stripe lock, a
-  **randomized sequential test** of 200,000 random operations against a
-  reference set, values checked for the right key, the structural check
-  (I1-I5), and `size` while writers run.
-- **5 mutants, each caught by a failing check**:
-  - lock chosen from the key instead of the bucket;
-  - find without the lock;
-  - check-then-act insert;
-  - shared count updated by a separate read and write;
-  - erase that forgets the count.
+### 3.1 Randomized stress and race detection
 
-  Two of them (check-then-act and the split read-write count) have **no
-  data race** (every access is locked or atomic), so only the invariant
-  checks catch them (sections 4.1 and 6.1). Their bug is a short window
-  between two correct steps; on the laptop the unwidened window was too
-  short to hit reliably (one was not caught in a suite run), so the two
-  mutant builds, and only they, add a fixed delay inside the window
-  (`MUTANT_WINDOW` in `ht.c`; the normal build's object file is
-  unchanged). With it, each was caught in 3 of 3 extra runs on the laptop
-  and in the cloud (AI-USE T4-4).
-- **The runner's gate** passed after all 1,848 timed repetitions
-  (`checks.csv`: `size_identity_failures` 0; any failure stops the run).
-- `tests/run_tests.sh`: 23/23 in the cloud, including 3 ThreadSanitizer
-  and 3 Helgrind checks. The laptop runs the other 17 (neither tool runs
-  on Windows): 17/17 in 77 s at commit ededa18. The checks: build with -Werror, runner argument and failure
-  paths, CSV invariants and the spread rule, the runner's correctness
-  gate, both plans, the 5 mutants, `test_process.py`;
-  `tests/test_process_vtune.py` checks the E7 processing.
+- **Stress tests** (`tests/test_a4.c`, every strategy at 2, 4 and 8
+  threads):
+  - **overlapping-key stress:** each thread counts its successful inserts
+    and erases per key. The final presence of every key must equal its
+    prefill state plus inserts minus erases, and must be 0 or 1;
+  - **disjoint-partition stress:** compared exactly with a sequential
+    replay (the PDF's "compare final state to a sequential reference").
 
-## 3. Synchronization comparison (rubric: 25)
+- **Race detection.**
+  - ThreadSanitizer (Linux, gcc 13, the same table code with
+    `pthread_rwlock`): the stress tests are clean. It reports a data race
+    for both mutants that have one. It runs with `detect_deadlocks=0`,
+    because its deadlock detector tracks at most 64 held locks and
+    `size` holds 1024 (T4-1).
+  - Helgrind (valgrind 3.22.0, the same Linux build): the T6 and T7
+    stress tests for every strategy at 2, 4 and 8 threads (36 checks)
+    report 0 errors. It reports data races in both mutants that have one
+    (24 and 25 reports). Helgrind runs one thread at a time, so it uses
+    a smaller stress (2,000 operations per thread), fair scheduling, and
+    no T8: one `size` call holds 1024 locks and takes seconds under its
+    bookkeeping. ThreadSanitizer keeps T8.
+  - The Windows build cannot use either tool (no TSan in MinGW gcc, no
+    valgrind on Windows), so
+    on the laptop the stress tests and the invariant gate in every timed
+    repetition are the checks.
+- **What the race detectors miss.** The check-then-act insert and the
+  split read-write count have no data race. ThreadSanitizer is silent on
+  both; only the invariant checks catch them (section 6.1). Helgrind is
+  silent on check-then-act. It does flag the split count, but for the
+  wrong reason: it does not model C11 atomic loads and stores, which
+  compile to plain moves on x86, so it would flag a correct use of them
+  too. Under Helgrind the stress tests themselves pass with both mutants,
+  because Helgrind runs one thread at a time and the losing interleavings
+  rarely happen.
+
+### 3.2 False sharing: counters (E4a; H5)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Atomic increments on counters 8 bytes apart take at least 3x as long as on counters 64 bytes apart, with 2 and with 4 threads on different cores; on two SMT siblings the gap is within 1.5x (shared L1); 128-byte spacing is within 10% of 64; plain increments show little (within 1.5x), because the store buffer retires many stores per ownership of the line (H5).
+
+![counters](../plots/e4a_counters.png)
+
+Source: `e4a_counters.csv`. Each thread increments its own counter, with
+the counters 8, 64 or 128 bytes apart.
+
+| ns per increment | 1 thread | 2 threads, 2 cores | 4 threads, 4 cores | 2 threads, SMT siblings |
+| --- | --- | --- | --- | --- |
+| atomic, 8 B apart (same line) | 5.50 | 25.36 | 57.95 | 10.65 |
+| atomic, 64 B apart | 5.65 | 5.64 | 6.15 | 11.19 |
+| plain, 8 B apart (same line) | 2.06 | 2.24 | 2.53 | 5.00 |
+| plain, 64 B apart | 2.06 | 2.08 | 2.30 | 1.99 |
+
+- **Atomic increments show false sharing at full strength:** 4.5x with 2
+  cores and 9.4x with 4. Each locked add needs the line in Modified
+  state, so the line moves on every increment, and with 4 cores it
+  queues.
+- **128 bytes is no better than 64** (1.02x): the adjacent-line
+  prefetcher does not create false sharing between neighbouring lines
+  here, so 64-byte padding is enough on this machine.
+- **SMT siblings share L1**, so the same line costs nothing extra
+  (0.95x). Their atomics do serialize, though: 11.2 ns per increment
+  each, about twice the 1-thread cost at any spacing. A locked operation
+  occupies the core, so two siblings get the throughput of one thread.
+- **Plain increments hide false sharing across cores** (1.08x and 1.10x,
+  as H5 predicted from B4-1). The store buffer lets a core retire many
+  increments while it owns the line, so ownership moves rarely.
+- **Unpredicted:** plain increments on SMT siblings *are* 2.51x slower on
+  one line (5.00 vs 1.99 ns). H5 bounded only the atomic sibling case,
+  so this is outside every verdict. A likely cause is memory-ordering
+  machine clears. The siblings' loads and stores to the same line are
+  checked for ordering at line granularity, so a sibling's store
+  squashes the other thread's speculative loads. E7 confirms it (5.2):
+  0.129 memory-ordering machine clears per increment on one line,
+  against 0 at 64 bytes apart, and 14.2 against 7.1 cycles per increment.
+
+### 3.3 False sharing in the table's own metadata (E4b; H6)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Update-heavy, n = 10^5, 4 threads: with 16 stripes, unpadded stripes (4 per line) are at least 15% slower than padded; with 1024 stripes padding makes no difference (within 5%) (H6).
+
+![ratios](../plots/e4b_e5_ratios.png)
+
+Source: `e4b_padding.csv`. With update-heavy at n = 10^5:
+
+- **16 stripes:** unpadded stripes (4 per line) are 16% slower at 2
+  threads, 28% at 4 and 32% at 8. With only 16 stripes in 4 lines,
+  almost every lock operation writes a line that a thread using a
+  neighbouring stripe also writes.
+- **1024 stripes:** the medians differ by 11% at 2 and 4 threads (H6
+  predicted under 5%; falsified by rule), and by 1% at 8.
+
+The S = 1024 result at 4 threads is a mixture artifact (section 5.4).
+Both variants have two clusters of repetitions, at about 19.7 and 25.5
+ns. Within each cluster, padded and unpadded agree within 2% (19.73 vs
+20.12 and 25.71 vs 25.46, `bimodal.csv`). The padded point drew 7
+repetitions from each cluster, so its median (22.1) lies between them;
+the unpadded point drew 8 from the slow cluster (median 24.5). On
+unflagged repetitions only, the verdict is "confirmed". At 2 threads the
+two variants' repetitions overlap (spreads 25% and 31%, `points.csv`).
+The honest reading is that padding does not matter at 1024 stripes,
+which is what H6 predicted. The rule still records the falsification,
+and this paragraph is the reason not to trust it.
+
+**Where padding does not help:** at 1024 stripes, padding quadruples the
+stripe array (16 to 64 KiB) for no measurable gain. Stripes that are
+rarely shared do not false-share. Padding matters when there are few
+stripes compared with threads, and E4a showed it matters for any hot
+per-thread datum.
+
+## 4. Synchronization comparison across workloads
 
 Coarse (one global lock, the PDF's mandatory baseline) against lock
 striping (the second strategy), with a reader-writer coarse lock as a
 third design point. The design reasoning for each is in section 2.
 
-### 3.1 Why the coarse lock does not scale (E2; H1, H8)
+### 4.1 Why the coarse lock does not scale (E2; H1, H8)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** With one global lock, S(2) and S(4) are at most 1.0 at n = 10^4 and 10^5, and S(4) at most 1.3 at 10^6 (H1); the Karp-Flatt serial fraction e(4) is at least 0.8 everywhere (H8).
 
 ![speedup](../plots/e2_speedup.png)
 ![throughput](../plots/e2_throughput.png)
@@ -180,7 +267,9 @@ bound (e(4) >= 0.8) holds, but the honest model for coarse is
 T(p) = T(1) + c(p), with a handoff cost c(p) that grows with p, not a
 serial fraction.
 
-### 3.2 Why striping helps, and where it stops (E2; H2, H3, H8)
+### 4.2 Why striping helps, and where it stops (E2; H2, H3, H8)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Striping reaches S(4) of at least 2.5 for every workload at n = 10^6, but lookup-only S(4) at 10^4 is at most 2.5 and lower than at 10^6, because every operation writes its stripe's lock line (H2); SMT adds at least 15% for striped lookups at 10^6 (H3); e(4) is at most 0.15 at 10^6 and at least 0.15 for lookups at 10^4, which is coherence cost, not serial code (H8).
 
 Source: `e2_scaling.csv`. With 1024 stripes, lookup-only reaches S(4) =
 3.25-3.42 at all three sizes, and 106 Mops/s at 10^4 with 8 threads
@@ -257,7 +346,9 @@ second thread per core uses the idle pipeline during that wait. At 10^4
 also hides the cost of on-chip misses and lock-line transfers, not only
 DRAM. Coarse gains nothing from SMT (it falls).
 
-### 3.3 A reader-writer lock is still one hot line (E3; H4)
+### 4.3 A reader-writer lock is still one hot line (E3; H4)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** A shared-mode lock still writes the lock word: coarse_rw lookup-only S(4) is at most 1.5, striped is at least 2x faster than coarse_rw at 4 threads, and coarse_rw beats coarse at 10^6 (H4).
 
 ![rw](../plots/e3_rwlock.png)
 
@@ -279,125 +370,20 @@ This is the PDF's "where the technique does not help" for reader-writer
 locks. They help only when the read-side critical section is long
 compared with a cache-line transfer.
 
-## 4. Stress, race and false-sharing tests (rubric: 20)
-
-### 4.1 Randomized stress and race detection
-
-- **Stress tests** (`tests/test_a4.c`, every strategy at 2, 4 and 8
-  threads):
-  - **overlapping-key stress:** each thread counts its successful inserts
-    and erases per key. The final presence of every key must equal its
-    prefill state plus inserts minus erases, and must be 0 or 1;
-  - **disjoint-partition stress:** compared exactly with a sequential
-    replay (the PDF's "compare final state to a sequential reference").
-
-- **Race detection.**
-  - ThreadSanitizer (Linux, gcc 13, the same table code with
-    `pthread_rwlock`): the stress tests are clean. It reports a data race
-    for both mutants that have one. It runs with `detect_deadlocks=0`,
-    because its deadlock detector tracks at most 64 held locks and
-    `size` holds 1024 (T4-1).
-  - Helgrind (valgrind 3.22.0, the same Linux build): the T6 and T7
-    stress tests for every strategy at 2, 4 and 8 threads (36 checks)
-    report 0 errors. It reports data races in both mutants that have one
-    (24 and 25 reports). Helgrind runs one thread at a time, so it uses
-    a smaller stress (2,000 operations per thread), fair scheduling, and
-    no T8: one `size` call holds 1024 locks and takes seconds under its
-    bookkeeping. ThreadSanitizer keeps T8.
-  - The Windows build cannot use either tool (no TSan in MinGW gcc, no
-    valgrind on Windows), so
-    on the laptop the stress tests and the invariant gate in every timed
-    repetition are the checks.
-- **What the race detectors miss.** The check-then-act insert and the
-  split read-write count have no data race. ThreadSanitizer is silent on
-  both; only the invariant checks catch them (section 6.1). Helgrind is
-  silent on check-then-act. It does flag the split count, but for the
-  wrong reason: it does not model C11 atomic loads and stores, which
-  compile to plain moves on x86, so it would flag a correct use of them
-  too. Under Helgrind the stress tests themselves pass with both mutants,
-  because Helgrind runs one thread at a time and the losing interleavings
-  rarely happen.
-
-### 4.2 False sharing: counters (E4a; H5)
-
-![counters](../plots/e4a_counters.png)
-
-Source: `e4a_counters.csv`. Each thread increments its own counter, with
-the counters 8, 64 or 128 bytes apart.
-
-| ns per increment | 1 thread | 2 threads, 2 cores | 4 threads, 4 cores | 2 threads, SMT siblings |
-| --- | --- | --- | --- | --- |
-| atomic, 8 B apart (same line) | 5.50 | 25.36 | 57.95 | 10.65 |
-| atomic, 64 B apart | 5.65 | 5.64 | 6.15 | 11.19 |
-| plain, 8 B apart (same line) | 2.06 | 2.24 | 2.53 | 5.00 |
-| plain, 64 B apart | 2.06 | 2.08 | 2.30 | 1.99 |
-
-- **Atomic increments show false sharing at full strength:** 4.5x with 2
-  cores and 9.4x with 4. Each locked add needs the line in Modified
-  state, so the line moves on every increment, and with 4 cores it
-  queues.
-- **128 bytes is no better than 64** (1.02x): the adjacent-line
-  prefetcher does not create false sharing between neighbouring lines
-  here, so 64-byte padding is enough on this machine.
-- **SMT siblings share L1**, so the same line costs nothing extra
-  (0.95x). Their atomics do serialize, though: 11.2 ns per increment
-  each, about twice the 1-thread cost at any spacing. A locked operation
-  occupies the core, so two siblings get the throughput of one thread.
-- **Plain increments hide false sharing across cores** (1.08x and 1.10x,
-  as H5 predicted from B4-1). The store buffer lets a core retire many
-  increments while it owns the line, so ownership moves rarely.
-- **Unpredicted:** plain increments on SMT siblings *are* 2.51x slower on
-  one line (5.00 vs 1.99 ns). H5 bounded only the atomic sibling case,
-  so this is outside every verdict. A likely cause is memory-ordering
-  machine clears. The siblings' loads and stores to the same line are
-  checked for ordering at line granularity, so a sibling's store
-  squashes the other thread's speculative loads. E7 confirms it (5.2):
-  0.129 memory-ordering machine clears per increment on one line,
-  against 0 at 64 bytes apart, and 14.2 against 7.1 cycles per increment.
-
-### 4.3 False sharing in the table's own metadata (E4b; H6)
-
-![ratios](../plots/e4b_e5_ratios.png)
-
-Source: `e4b_padding.csv`. With update-heavy at n = 10^5:
-
-- **16 stripes:** unpadded stripes (4 per line) are 16% slower at 2
-  threads, 28% at 4 and 32% at 8. With only 16 stripes in 4 lines,
-  almost every lock operation writes a line that a thread using a
-  neighbouring stripe also writes.
-- **1024 stripes:** the medians differ by 11% at 2 and 4 threads (H6
-  predicted under 5%; falsified by rule), and by 1% at 8.
-
-The S = 1024 result at 4 threads is a mixture artifact (section 5.4).
-Both variants have two clusters of repetitions, at about 19.7 and 25.5
-ns. Within each cluster, padded and unpadded agree within 2% (19.73 vs
-20.12 and 25.71 vs 25.46, `bimodal.csv`). The padded point drew 7
-repetitions from each cluster, so its median (22.1) lies between them;
-the unpadded point drew 8 from the slow cluster (median 24.5). On
-unflagged repetitions only, the verdict is "confirmed". At 2 threads the
-two variants' repetitions overlap (spreads 25% and 31%, `points.csv`).
-The honest reading is that padding does not matter at 1024 stripes,
-which is what H6 predicted. The rule still records the falsification,
-and this paragraph is the reason not to trust it.
-
-**Where padding does not help:** at 1024 stripes, padding quadruples the
-stripe array (16 to 64 KiB) for no measurable gain. Stripes that are
-rarely shared do not false-share. Padding matters when there are few
-stripes compared with threads, and E4a showed it matters for any hot
-per-thread datum.
-
-## 5. Contention, coherence and Amdahl (rubric: analysis and insight, 25)
+## 5. Contention, coherence and Amdahl
 
 Where the PDF's required analysis is answered:
 
 | Required analysis (PDF) | Where |
 | --- | --- |
-| Why the fine-grained design helps or hurts relative to coarse locking | 3.1 (lock handoff), 3.2 (striping; writes to shared bucket and node lines; insert-only), 3.3 (reader-writer lock) |
-| Contention points and coherence hot spots | the global lock word (3.1), the reader-writer lock word (3.3), same-line counters (4.2), packed stripes (4.3), the shared count (5.1), bucket heads and nodes, measured with counters (5.2) |
-| Amdahl's law and coherence reasoning for scalability limits | Karp-Flatt for coarse (3.1) and striping (3.2); clock and halted time (5.2) |
+| Why the fine-grained design helps or hurts relative to coarse locking | 4.1 (lock handoff), 4.2 (striping; writes to shared bucket and node lines; insert-only), 4.3 (reader-writer lock) |
+| Contention points and coherence hot spots | the global lock word (4.1), the reader-writer lock word (4.3), same-line counters (3.2), packed stripes (3.3), the shared count (5.1), bucket heads and nodes, measured with counters (5.2) |
+| Amdahl's law and coherence reasoning for scalability limits | Karp-Flatt for coarse (4.1) and striping (4.2); clock and halted time (5.2) |
 | A concurrency bug AI-generated code could easily miss | 6.1 |
 
 ### 5.1 Coherence hot spot: one shared element count (E5; H7)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Update-heavy at 4 threads, one shared atomic count is at least 20% slower than per-stripe counts; lookup-only is within 5%, and update-heavy at 1 thread within 10% (H7).
 
 Source: `e5_gsize.csv`. Replacing the per-stripe counts with one atomic
 count makes update-heavy 7% slower at 1 thread, 4% at 2, 14% at 4 and
@@ -413,6 +399,8 @@ repetitions. The 1-thread cost (7%, inside the 10% bound) is the locked
 add itself, with no other core involved.
 
 ### 5.2 Hardware counters (E7; H10, R6)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Striped lookup-only at 10^4, 4 threads: at least 0.3 loads per operation served from another core's modified line, against under 0.05 at 1 thread; coarse at 4 threads at least 0.5; the same-line counter at least 0.5 per increment (H10).
 
 Source: `e7_counters.csv` and `e7_verdicts.csv`, from
 `data/raw/vt_20261211T191122Z/` (VTune 2026.6, elevated, 7 events, 18
@@ -473,9 +461,9 @@ What the counters establish:
   `find` uses the exclusive lock unless the table is `coarse_rw`).
   Lookups show 0.0009 forwarded loads per operation, updates 0.672. The
   difference is the bucket heads and nodes that updates write, which
-  confirms the false-sharing explanation in 3.2. Update cycles double
+  confirms the false-sharing explanation in 4.2. Update cycles double
   (153.6 to 305.8) and IPC halves.
-- **Machine clears explain the SMT plain-counter case** (4.2): 0.129
+- **Machine clears explain the SMT plain-counter case** (3.2): 0.129
   clears per increment on one line and 0 when 64 bytes apart, with 7.1
   more cycles per increment. If all of the extra cycles came from the
   clears, each would cost about 55 cycles, which is the scale of a
@@ -515,6 +503,8 @@ filter cannot be applied per repetition. One VTune run per configuration
 and repetition count.
 
 ### 5.3 Tail latency (E6; H9)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Coarse, mixed, 10^4: p99 at 4 threads at least 5x p99 at 1 thread, and no lower at 8; striped, mixed, 10^6: at most 3x (H9).
 
 ![latency](../plots/e6_latency.png)
 
@@ -570,16 +560,18 @@ thread straggled, nor per-thread counters. Candidates include placement
 of one thread's free-list chunks, the core that also takes interrupts
 (CPU 0 is the fourth worker), and the clock. The other 8 points are
 insert-only (imbalance 1.4-3.8 in both clusters, from the short rounds in
-3.2), two 2-thread reader-writer lookups, and two points with 2 or 3
+4.2), two 2-thread reader-writer lookups, and two points with 2 or 3
 outliers.
 
 Consequences: (1) H6's S = 1024 "falsified" comes from this mixture
-(4.3); (2) H7's baseline is a mixture (5.1); (3) the median is the right
+(3.3); (2) H7's baseline is a mixture (5.1); (3) the median is the right
 statistic for a unimodal point, but for these 12 points it depends on
 the cluster counts. A future run should record per-thread times and the
 straggler's CPU.
 
-## 6. Pitfalls, negative cases and AI use (rubric: report and AI-use quality, 15)
+## 6. Pitfalls, negative cases and AI use
+
+
 
 ### 6.1 A concurrency bug AI-generated code could easily miss (PDF A4 requirement)
 
@@ -591,7 +583,7 @@ Taken from what actually happened (A2 concern 7). The details are in
    increments its own `volatile` counter, adjacent or 64 bytes apart. On
    the container's Xeon it showed *no* difference. On this laptop the
    plain version is 1.08x (2 cores) and 1.10x (4 cores), while the
-   locked version is 4.5x and 9.4x (4.2). The store buffer amortizes
+   locked version is 4.5x and 9.4x (3.2). The store buffer amortizes
    line ownership over many plain stores. AI-written code that "shows"
    false sharing this way will either report no effect or report an
    effect for the wrong reason. Here the effect shows only on SMT
@@ -606,7 +598,7 @@ Taken from what actually happened (A2 concern 7). The details are in
    produces when it "makes each access thread-safe" rather than making
    each *operation* atomic. Helgrind misses the first too, and flags the second
    only because it treats atomic loads and stores as plain accesses
-   (section 4.1).
+   (section 3.1).
 3. **The benchmark itself false-sharing (B4-2).** The first runner kept
    each thread's operation counters in per-thread slots declared 64-byte
    aligned, inside a block from `calloc`, which only guarantees 16. The
@@ -625,26 +617,26 @@ during the project (PDF common requirement 6). "Bxx", "Txx", "Gxx" and
 
 | # | Expected | Measured | Why | Evidence |
 | --- | --- | --- | --- | --- |
-| A1 | A reader-writer lock lets short reads scale | coarse_rw is 1.37x *slower* than a plain lock at 4 threads and 10^4 keys (80.9 vs 59.0 ns) | taking it in shared mode is still a locked write of one line, twice per operation | 3.3, `e2_scaling.csv` |
-| A2 | Padding the stripes avoids false sharing | at 1024 stripes no measurable gain within either cluster, for 4x the memory (16 to 64 KiB) | stripes that are rarely shared do not false-share | 4.3, `e4b_padding.csv`, `bimodal.csv` |
-| A3 | Striping lets a small table be filled in parallel | insert-only at 10^4 and 10^5: S(4) = 0.91 and 0.92 | rounds are short (about 60 microseconds) and the bucket array starts in one core's cache | 3.2 |
-| A4 | SMT helps a locked table | coarse at 10^6 falls from 156.9 to 263.7 ns per lookup from 4 to 8 threads | the holder shares its core with a sibling contending for the lock (an inference; no counters at 8 threads) | 3.1 |
-| A5 | Amdahl's serial fraction diagnoses the limit | e(4) above 1 for coarse, and nonzero for code with no serial section | it labels a coherence cost that grows with p as serial work | 3.1, 3.2 |
+| A1 | A reader-writer lock lets short reads scale | coarse_rw is 1.37x *slower* than a plain lock at 4 threads and 10^4 keys (80.9 vs 59.0 ns) | taking it in shared mode is still a locked write of one line, twice per operation | 4.3, `e2_scaling.csv` |
+| A2 | Padding the stripes avoids false sharing | at 1024 stripes no measurable gain within either cluster, for 4x the memory (16 to 64 KiB) | stripes that are rarely shared do not false-share | 3.3, `e4b_padding.csv`, `bimodal.csv` |
+| A3 | Striping lets a small table be filled in parallel | insert-only at 10^4 and 10^5: S(4) = 0.91 and 0.92 | rounds are short (about 60 microseconds) and the bucket array starts in one core's cache | 4.2 |
+| A4 | SMT helps a locked table | coarse at 10^6 falls from 156.9 to 263.7 ns per lookup from 4 to 8 threads | the holder shares its core with a sibling contending for the lock (an inference; no counters at 8 threads) | 4.1 |
+| A5 | Amdahl's serial fraction diagnoses the limit | e(4) above 1 for coarse, and nonzero for code with no serial section | it labels a coherence cost that grows with p as serial work | 4.1, 4.2 |
 | A6 | Throughput shows how badly a lock behaves | coarse keeps 58% of its 1-thread throughput at 4 threads while its p99 grows 75x | waiters block in the kernel; throughput averages the stalls away | 5.3 |
 
 **B. A naive or AI-generated setup or claim would have misled**
 
 | # | Naive setup / claim | What it would have reported | Caught by, and fix | Evidence |
 | --- | --- | --- | --- | --- |
-| B1 | A `volatile` counter per thread demonstrates false sharing (the AI's first design) | no effect: 0.4-0.46 ns per increment on one line and on separate lines (container); 1.08-1.10x on this laptop | smoke run (B4-1); lock-prefixed increments added, which show 4.5x and 9.4x | 4.2, 6.1 |
-| B2 | "Make each access thread-safe": check-then-act insert, count updated as `store(load() + 1)` | no race report from ThreadSanitizer; a duplicate key and lost updates (count 813 vs 161 nodes) | invariant checks and the runner's gate; kept as mutants | 4.1, 6.1 |
+| B1 | A `volatile` counter per thread demonstrates false sharing (the AI's first design) | no effect: 0.4-0.46 ns per increment on one line and on separate lines (container); 1.08-1.10x on this laptop | smoke run (B4-1); lock-prefixed increments added, which show 4.5x and 9.4x | 3.2, 6.1 |
+| B2 | "Make each access thread-safe": check-then-act insert, count updated as `store(load() + 1)` | no race report from ThreadSanitizer; a duplicate key and lost updates (count 813 vs 161 nodes) | invariant checks and the runner's gate; kept as mutants | 3.1, 6.1 |
 | B3 | Per-thread counters in 64-byte-aligned slots of a `calloc` block | the benchmark's own false sharing (`calloc` guarantees 16 bytes) | review before any data (B4-2); counters moved to each thread's stack | 6.1 |
-| B4 | Running ThreadSanitizer with defaults | an abort inside TSan: its deadlock detector tracks 64 held locks and `size` holds 1024 | T4-1: `detect_deadlocks=0`; the lock order is argued in `src/ht.c` | 4.1 |
+| B4 | Running ThreadSanitizer with defaults | an abort inside TSan: its deadlock detector tracks 64 held locks and `size` holds 1024 | T4-1: `detect_deadlocks=0`; the lock order is argued in `src/ht.c` | 3.1 |
 | B5 | A mutant check that builds its message with `$(grep ...)` before reading `$?` | "caught" meant "the output contains FAIL", not "the mutant failed" | T4-3 (found on the laptop): status saved first; caught only by a failing check | AI-USE |
 | B6 | CSV rows joined with commas | 3 rows of `verdicts.csv` with extra columns | B4-3: `csv.writer` and a parse check with a negative control | AI-USE |
-| B7 | Helgrind as the race detector of record | silent on check-then-act; flags the atomic split count for the wrong reason | A4-2: both tools' limits stated; the invariant checks are the evidence | 4.1 |
-| B8 | The median of every point as its value | H6 "falsified" at 1024 stripes, from a two-cluster mixture | G4-1: clusters analysed (not pre-registered); within each cluster the variants agree within 2% | 4.3, 5.4 |
-| B9 | "Every lookup moves its stripe's lock line" (my H2 and H10 reasoning) | a predicted coherence limit at 10^4 | E2 (H2 falsified) and counters (0.0009 forwarded loads per lookup, cycles unchanged): E7-1 | 3.2, 5.2 |
+| B7 | Helgrind as the race detector of record | silent on check-then-act; flags the atomic split count for the wrong reason | A4-2: both tools' limits stated; the invariant checks are the evidence | 3.1 |
+| B8 | The median of every point as its value | H6 "falsified" at 1024 stripes, from a two-cluster mixture | G4-1: clusters analysed (not pre-registered); within each cluster the variants agree within 2% | 3.3, 5.4 |
+| B9 | "Every lookup moves its stripe's lock line" (my H2 and H10 reasoning) | a predicted coherence limit at 10^4 | E2 (H2 falsified) and counters (0.0009 forwarded loads per lookup, cycles unchanged): E7-1 | 4.2, 5.2 |
 | B10 | Report numbers written from memory of the data | "24 of 24" or "24 of 36" coarse points with S < 1 (all 36 are), and four other drafted values | A4-5 and the final review (R-1): every prose number traced to `data/processed/` | AI-USE |
 
 AI use, and what was independently checked, corrected or rejected:

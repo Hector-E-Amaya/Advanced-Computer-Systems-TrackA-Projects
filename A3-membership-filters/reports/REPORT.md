@@ -41,50 +41,28 @@ Requirement-by-requirement check against the PDF:
   single DRAM channel (xor16 2.48x at 4 threads).
 - **Pitfall:** a Bloom filter whose 0.1% target measured 0.222%; the AI's
   first fix and diagnosis were wrong, and only the measured-vs-model test
-  with an interval caught all three faults (section 5.1).
-- **Hypotheses:** 4 confirmed, 4 falsified (section 6).
+  with an interval caught all three faults (section 8.1).
+- **Hypotheses:** 4 confirmed, 4 falsified (section 9).
 
-## 1. Implementation and correctness (rubric: implementation, 60)
+## 1. System configuration and methodology
 
-How do a blocked Bloom filter, an XOR filter and a cuckoo filter trade bits
-per entry for false-positive rate (FPR), lookup throughput, tail latency
-and update cost on this laptop, and how do those trade-offs follow from
-each filter's memory accesses per query and its load? All three filters
-are my own code (`src/filters.c`); the quotient filter, the third option,
-was not built (the PDF asks for two of the three).
+Three filters, all my own code (`src/filters.c`): a blocked Bloom filter
+(the baseline), an XOR filter (static) and a cuckoo filter (dynamic). The
+quotient filter, the third option, was not built (the PDF asks for two of
+the three). How each filter works inside, and every correctness check, is
+in [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
-| Filter | Design | Configurations |
-| --- | --- | --- |
-| Blocked Bloom | 512-bit (one cache line) blocks; k bits per key inside one block; bits per key and k chosen from an exact in-block FPR model | target FPR 5% (6.35 bits/key, k = 4), 1% (9.95, k = 6), 0.1% (15.55, k = 9) |
-| XOR (static) | 3-way XOR filter, capacity 1.23 n + 32, built by peeling; a failed peel retries with a new seed (counted) | 8- and 16-bit fingerprints |
-| Cuckoo (dynamic) | 4-slot buckets, partial-key cuckoo hashing, at most 500 evictions, one-victim stash; insert, lookup and delete | 8-, 12- (packed) and 16-bit fingerprints, 95% load |
+| Filter | Configurations |
+| --- | --- |
+| Blocked Bloom | target FPR 5% (6.35 bits/key, k = 4), 1% (9.95, k = 6), 0.1% (15.55, k = 9) |
+| XOR (static) | 8- and 16-bit fingerprints |
+| Cuckoo (dynamic) | 8-, 12- (packed) and 16-bit fingerprints, 95% load |
 
 Keys are 64-bit values from a seeded generator; members and negatives
 differ in the top bit, so the negative set is disjoint by construction
 (tested). Sizes are N1 = 996,147, N2 = 3,984,588 and N3 = 7,969,177 keys
 (floor(0.95 x 2^20, 2^22, 2^23)), so the power-of-two cuckoo table is at
-95% load at every size (R6; see B3-4 in section 5.1).
-
-### 1.1 Correctness checks (PDF common requirement 4)
-
-- `tests/test_a3.c` (23 checks): disjoint key sets; no false negative
-  for any filter after build, after inserts and after deletes; FPR
-  against each model on independent negatives; bits per entry; XOR edge
-  cases (a duplicate key fails cleanly); cuckoo fill to full without
-  losing a member, and deletes; the delete hazard: deleting a key that
-  was never inserted but matches as a false positive removes a member's
-  fingerprint, which the test shows and `filters.h` documents.
-- `tests/run_tests.sh` (17 checks; 16/16 on the laptop before `test_process.py` was added to it): -Werror build,
-  runner failure paths, CSV invariants and the spread rule, the
-  false-negative stop (exit 3, no timed row), the plan, the 95% cuckoo
-  load at every planned size (B3-4), the Bloom build timing (B3-6).
-- 5 mutants, each caught: a Bloom filter that sets one bit k times, an
-  XOR assignment that skips a neighbour slot, a wrong cuckoo alternate bucket, a lost fingerprint bit,
-  and the Bloom parameter search inside the timed build.
-- `tests/test_process.py` reprocesses the raw data and compares the
-  bytes with the committed `data/processed/`.
-
-## 2. Experiment design and controls (rubric: experiment design, 35)
+95% load at every size (R6; see B3-4 in section 8.1).
 
 The source is `env.txt` (captured at commit ef11fea) unless stated
 otherwise. Same laptop as A1 and A2.
@@ -101,7 +79,7 @@ otherwise. Same laptop as A1 and A2.
 | Throughput | A stream of 2^21 queries (the given share negative, members in random order), calls calibrated to at least 100 ms per repetition, 7 repetitions interleaved in a shuffled order, one more set of 7 when the spread exceeds 10%; the median is the statistic (R1) |
 | Latency | 2^16 single queries timed with `rdtscp` and fences; the median cost of an empty timed region (15 ns) is subtracted; a percentile below the timer's own p99 would be reported as "below timer resolution" (R5): none at N3; at N1 with 0% negatives, xor8's p50 (16 ns) is under that point's timer p99 (16.5 ns) and is not interpreted |
 | FPR | 10^7 independent negatives per configuration and size, with the 95% Wilson interval |
-| Correctness | Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
+| Correctness | 23 filter checks, a 17-check suite and 5 mutants that must fail, all passing ([IMPLEMENTATION.md](IMPLEMENTATION.md)). Before any timing, every member is looked up in the group's filter; one false negative or refused insert stops the run (R3, see B3-5) |
 | Background load | Per repetition, the busiest CPU outside the run; flagged above 10%. Points with every repetition flagged are rerun at the end (R9); verdicts are recomputed from unflagged repetitions (R7) |
 | Runs | `data/raw/b2_20261211T133430Z/`: the main run (163 points, 3.5 minutes, seed 3003, through a remote session on the otherwise idle laptop, on AC power) `build_fix.*` (the 16 build points remeasured after B3-6) and `mid.*` (the N2 extension: 56 lookup, latency and build points at N2, 1.5 minutes, seed 3003, commit 6ac41dd, run after every verdict was fixed and not used for any). Each has its `meta.txt`. |
 
@@ -121,11 +99,9 @@ extension is noisier still (median spread 25.4%, with 781-953 MiB of
 memory available during the run), so its values place the cache
 transitions but carry no verdict.
 
-## 3. Performance results (rubric: performance results, 40)
+## 2. Space vs. accuracy (E2; H1, H2)
 
-Each subsection gives the measured results and the mechanism behind them; section 4 draws the mechanisms together.
-
-### 3.1 Space vs. accuracy (E2; H1, H2)
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Every FPR agrees with its model at all three sizes (H1); the space overhead orders xor < cuckoo16 < cuckoo12 < every Bloom < cuckoo8 (H2).
 
 Source: `e2_accuracy.csv`, plot `plots/e2_fpr_space.png`. N3 shown; all
 three sizes agree within their intervals.
@@ -160,7 +136,11 @@ three sizes agree within their intervals.
   table at a given FPR among cuckoos: an 8-bit fingerprint shared by 8
   candidate slots gives 3% FPR.
 
-### 3.2 Lookup throughput: negative share and size (E3; H3, H4)
+## 3. Lookup throughput and tail latency vs. negative-lookup share
+
+### 3.1 Throughput vs. negative share and set size (E3; H3, H4)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** XOR's throughput does not depend on the negative share (it always reads three slots); cuckoo is at least 10% slower at 90% negatives (a non-member reads two buckets); Bloom is no slower (it exits early) (H3). Every filter is at least 1.5x faster at N1 than at N3, and at N3 Bloom 1% is at least 20% faster than xor8: one cache line against three (H4).
 
 Source: `e3_lookup.csv`, plot `plots/e3_lookup.png`. Million lookups per
 second, 1 thread.
@@ -208,10 +188,10 @@ second, 1 thread.
   but follows it with a branchy loop; XOR reads three lines with no
   branch. Across a stream of independent queries the core overlaps XOR's
   misses from many queries, while each Bloom misprediction discards the
-  loads already in flight. The latency results (3.3) show the other side.
+  loads already in flight. The latency results (3.2) show the other side.
 
 **Middle size N2 = 3,984,588 keys (extension, not used for any verdict).**
-Same metric, from the `mid.*` run (section 2); table size at N2 in MiB.
+Same metric, from the `mid.*` run (section 1); table size at N2 in MiB.
 
 | Filter | N2 table (MiB) | N2: 0% | 50% | 90% |
 | --- | --- | --- | --- | --- |
@@ -235,7 +215,9 @@ Same metric, from the `mid.*` run (section 2); table size at N2 in MiB.
 - The negative-share patterns of N1 and N3 repeat at N2: XOR within 5%,
   Bloom slower with more negatives at k = 4 and 6, cuckoo faster.
 
-### 3.3 Tail latency (E3; H5)
+### 3.2 Tail latency (E3; H5)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** p99 is at least 2x p50 for every filter, because some queries miss in the TLB as well as the caches, and xor8's p50 is at least Bloom 1%'s (H5).
 
 Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
 1 thread, ns per query with the 15 ns timer cost removed.
@@ -262,7 +244,7 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
   its own: Bloom 1% needs one line and is mostly an L3 hit (p50 37 ns),
   while xor8 needs all three lines to hit, and with a 9.3 MiB table at
   least one usually misses (p50 91 ns, confirming H5's second part). In a
-  stream (3.2) at N = 7.97M and 50% negatives, xor8 is 1.57x faster
+  stream (3.1) at N = 7.97M and 50% negatives, xor8 is 1.57x faster
   than Bloom 1% (22.49 against 35.38 ns per lookup, `points.csv`; 1.17x
   with no negatives). A filter for a
   latency-critical single lookup and one for batch throughput are not
@@ -273,7 +255,7 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
   - Only the Bloom filters that are mostly in L3 move. Bloom 1% has p50
     28.5 / 37.1 / 41.6 ns and p99 186 / 209 / 259 ns; Bloom 5% has p50
     26.0 / 31.0 / 33.1 ns. The more negatives, the slower: the same
-    direction as their throughput (3.2), consistent with the early-exit
+    direction as their throughput (3.1), consistent with the early-exit
     branch.
   - XOR, cuckoo12, cuckoo16 and Bloom 0.1% stay within 4% at p50 and
     within 8% at p99. Their queries are dominated by misses that do not
@@ -288,7 +270,9 @@ Source: `e3_latency.csv`, plot `plots/e3_latency.png`. N3, 50% negatives,
   4.67 to 9.3 MiB. A single query's latency follows the same L3 boundary
   as the stream throughput.
 
-### 3.4 Cuckoo inserts and deletes vs. load (E4; H6)
+## 4. Insert and delete throughput vs. load factor (E4; H6)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** Inserts in the 90-95% band are at least 5x slower than at 0-5%; evictions per insert at least 10x those at 50-55%; no insert fails up to 95%; deletes vary by at most 25% (H6).
 
 Source: `e4_insdel.csv`, plot `plots/e4_insdel.png`. 2^22 slots, filled
 in 5% bands from empty to 95% and emptied again.
@@ -319,7 +303,9 @@ in 5% bands from empty to 95% and emptied again.
   256 buckets, which constrains the eviction paths. Refused keys are
   counted and never silently dropped (no key that was accepted is lost).
 
-### 3.5 Read-only thread scaling (E5; H7)
+## 5. Read-only thread scaling (E5; H7)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** 4 threads give 2.5-4.0x one thread, since one DRAM channel carries about 300 M lines/s, more than 4 threads ask for; 8 threads give at least 1.1x 4, as SMT overlaps misses (H7).
 
 Source: `e5_threads.csv`, plot `plots/e5_threads.png`. N3, 50% negatives.
 
@@ -346,7 +332,9 @@ Source: `e5_threads.csv`, plot `plots/e5_threads.png`. N3, 50% negatives.
   2.48x, and SMT adds 11%. xor8 gains 2% from SMT. H7 predicted that one
   channel would not limit 4 threads; for XOR it does.
 
-### 3.6 Build cost (E6; H8)
+## 6. Build cost: static vs. dynamic (E6; H8)
+
+**Expected (written in [HYPOTHESES.md](HYPOTHESES.md) before measuring).** An XOR build costs at least 3x a Bloom build per key, a cuckoo build to 95% at least 2x; XOR needs no retries (H8).
 
 Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
 
@@ -369,7 +357,7 @@ Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
   existed. Against Bloom 1% or 5%, every cuckoo build costs at least 2.3x,
   and that part of H8 would hold. Its evictions are cheap on average:
   about 0.9 per key over the whole fill (`kicks` / n), since most inserts
-  happen at low load (3.4).
+  happen at low load (section 4).
 - Bloom's cost rises with k and with table size: it sets k bits in one
   random line per key.
 - At N2 (extension), XOR's cost per key is already at its N3 level
@@ -379,25 +367,25 @@ Source: `e6_build.csv`, plot `plots/e6_build.png` (from the B3-6 rerun).
   its working set leaves the L3 before N2; that was not measured. Cuckoo8
   costs 1.49x the slowest Bloom build at N2, also under H8's 2x.
 
-## 4. Analysis and insight (rubric: analysis and insight, 30)
+## 7. Analysis: internals and cache behaviour
 
 The PDF's learning goals, each tied to the filter's internals and to the
 caches of this machine:
 
 | Learning goal (PDF) | What explains the measurements | Evidence |
 | --- | --- | --- |
-| Bits per entry vs. FPR | Overhead over log2(1/FPR) is fixed by the layout: XOR's 1.23n slots (1.23x), cuckoo's empty slots at 95% load plus log2(8) = 3 bits for 8 candidate slots (1.66x at 8 bits, 1.29x at 16), Bloom's ln 2 inefficiency plus uneven block loads (1.46x at k = 4 to 1.56x at k = 9) | 3.1 |
-| Lookup throughput and cache behaviour | What matters is the table's size in bytes against L2 (1.25 MiB) and L3 (8 MiB), not the key count: xor8 drops 3.8x from 1.17 MiB to 9.3 MiB; Bloom 5% at 6.0 MiB stays in L3 and drops 1.28-1.41x. At the middle size (extension) xor8 at 4.67 MiB keeps 0.72x of its N1 rate while xor16 at 9.35 MiB falls to 0.29x, and single-query p50 is 24.5-38.1 ns under 8 MiB and 94.2-99.2 ns at 8 MiB or more | 3.2, 3.3 |
-| Memory accesses per query | XOR reads three lines with no data-dependent branch, so a stream of queries overlaps their misses (best batch throughput); Bloom reads one line but runs a branchy loop, so a single query is cheaper (p50 37 vs 91 ns at 8M keys) | 3.2, 3.3 |
-| Negative-lookup-heavy workloads | Branch predictability, not work saved, decides: Bloom's early exit makes negatives slower at k = 4 and about even at k = 9; cuckoo's negatives always take the predictable second-bucket path and are faster. Not confirmed with counters (section 7) | 3.2, 3.3 |
-| Tail latency | p99 is 4-7x p50; the 400-470 ns tails of the large tables exceed one DRAM access and include page walks, which are two-level under VBS (A1) | 3.3 |
-| Load factor and evictions | Evictions depend on load, not on fingerprint width: under 0.1 per insert up to 60%, then about tenfold every 15 points; inserts fall 12-14x. 8-bit fingerprints constrain alternate buckets to 256 candidates, and one cuckoo8 build of 7 failed at 95% | 3.4 |
-| Static vs. dynamic | XOR: lowest overhead and highest in-cache throughput (145-168 M/s at 1M keys), but no updates and a build at least 4.2x the slowest Bloom build. Cuckoo: inserts and deletes, with 12- or 16-bit overhead (1.29-1.39x) better than any Bloom | 3.1, 3.6 |
-| Thread scaling | Branchy filters stall on mispredictions and misses that a sibling thread fills (+13-33% from 4 to 8 threads); XOR reaches about 250 M line reads per second at 4 threads, near the DRAM line rate, so it scales 2.48x (xor16) and gains 2-11% from SMT | 3.5 |
+| Bits per entry vs. FPR | Overhead over log2(1/FPR) is fixed by the layout: XOR's 1.23n slots (1.23x), cuckoo's empty slots at 95% load plus log2(8) = 3 bits for 8 candidate slots (1.66x at 8 bits, 1.29x at 16), Bloom's ln 2 inefficiency plus uneven block loads (1.46x at k = 4 to 1.56x at k = 9) | 2 |
+| Lookup throughput and cache behaviour | What matters is the table's size in bytes against L2 (1.25 MiB) and L3 (8 MiB), not the key count: xor8 drops 3.8x from 1.17 MiB to 9.3 MiB; Bloom 5% at 6.0 MiB stays in L3 and drops 1.28-1.41x. At the middle size (extension) xor8 at 4.67 MiB keeps 0.72x of its N1 rate while xor16 at 9.35 MiB falls to 0.29x, and single-query p50 is 24.5-38.1 ns under 8 MiB and 94.2-99.2 ns at 8 MiB or more | 3.1, 3.2 |
+| Memory accesses per query | XOR reads three lines with no data-dependent branch, so a stream of queries overlaps their misses (best batch throughput); Bloom reads one line but runs a branchy loop, so a single query is cheaper (p50 37 vs 91 ns at 8M keys) | 3.1, 3.2 |
+| Negative-lookup-heavy workloads | Branch predictability, not work saved, decides: Bloom's early exit makes negatives slower at k = 4 and about even at k = 9; cuckoo's negatives always take the predictable second-bucket path and are faster. Not confirmed with counters (section 10) | 3.1, 3.2 |
+| Tail latency | p99 is 4-7x p50; the 400-470 ns tails of the large tables exceed one DRAM access and include page walks, which are two-level under VBS (A1) | 3.2 |
+| Load factor and evictions | Evictions depend on load, not on fingerprint width: under 0.1 per insert up to 60%, then about tenfold every 15 points; inserts fall 12-14x. 8-bit fingerprints constrain alternate buckets to 256 candidates, and one cuckoo8 build of 7 failed at 95% | 4 |
+| Static vs. dynamic | XOR: lowest overhead and highest in-cache throughput (145-168 M/s at 1M keys), but no updates and a build at least 4.2x the slowest Bloom build. Cuckoo: inserts and deletes, with 12- or 16-bit overhead (1.29-1.39x) better than any Bloom | 2, 6 |
+| Thread scaling | Branchy filters stall on mispredictions and misses that a sibling thread fills (+13-33% from 4 to 8 threads); XOR reaches about 250 M line reads per second at 4 threads, near the DRAM line rate, so it scales 2.48x (xor16) and gains 2-11% from SMT | 5 |
 
-## 5. Pitfalls, negative cases and AI use (rubric: reproducibility and AI-use, 15)
+## 8. Correctness issue, pitfalls and AI use
 
-### 5.1 Correctness issue, FP validation pitfall and measurement artifact (PDF A3 requirement)
+### 8.1 A subtle correctness issue, a false-positive validation pitfall and a measurement artifact (PDF A3 requirement)
 
 Taken from what actually happened (A2 concern 7, applied here as concern 2); details in [AI-USE.md](AI-USE.md).
 
@@ -426,9 +414,9 @@ Taken from what actually happened (A2 concern 7, applied here as concern 2); det
    container smoke data before any laptop run; a check now builds every
    planned size and requires 95% load.
 
-### 5.2 Catalog: every case where a technique did not help or a naive setup would mislead
+### 8.2 Catalog: every case where a technique did not help or a naive setup would mislead
 
-Section 5.1 is the featured case. The tables list every such case found
+Section 8.1 is the featured case. The tables list every such case found
 during the project (PDF common requirement 6). IDs such as B3-3 or A-2
 refer to [AI-USE.md](AI-USE.md).
 
@@ -436,30 +424,30 @@ refer to [AI-USE.md](AI-USE.md).
 
 | # | Expected | Measured | Why | Evidence |
 | --- | --- | --- | --- | --- |
-| A1 | SMT adds lookup throughput | xor8 at 8M keys gains 2% from 4 to 8 threads | its three random line reads per query already saturate the memory path | 3.5, `e5_threads.csv` |
-| A2 | Cuckoo with 8-bit fingerprints reaches 95% load | one of 7 timed builds at 8M keys refused 0.41% of its keys | with 8-bit fingerprints a bucket's alternate is one of only 256 buckets | 3.4, `e6_build.csv` |
-| A3 | Bloom's early exit makes negatives cheaper | negatives halve Bloom 5%'s throughput at 1M keys, in cache | the exit position is an unpredictable branch | 3.2, `e3_lookup.csv` |
-| A4 | XOR's branch-free lookup is the fastest choice | for single queries its p50 is 2.5x Bloom 1%'s at 8M keys | all three lines must hit, and with a 9.3 MiB table one usually misses | 3.3, `e3_latency.csv` |
-| A5 | A second bucket access makes cuckoo negatives slower | 7-13% faster at 8M keys | both bucket loads issue together; the negative's path is the predictable one | 3.2 |
+| A1 | SMT adds lookup throughput | xor8 at 8M keys gains 2% from 4 to 8 threads | its three random line reads per query already saturate the memory path | 5, `e5_threads.csv` |
+| A2 | Cuckoo with 8-bit fingerprints reaches 95% load | one of 7 timed builds at 8M keys refused 0.41% of its keys | with 8-bit fingerprints a bucket's alternate is one of only 256 buckets | 4, `e6_build.csv` |
+| A3 | Bloom's early exit makes negatives cheaper | negatives halve Bloom 5%'s throughput at 1M keys, in cache | the exit position is an unpredictable branch | 3.1, `e3_lookup.csv` |
+| A4 | XOR's branch-free lookup is the fastest choice | for single queries its p50 is 2.5x Bloom 1%'s at 8M keys | all three lines must hit, and with a 9.3 MiB table one usually misses | 3.2, `e3_latency.csv` |
+| A5 | A second bucket access makes cuckoo negatives slower | 7-13% faster at 8M keys | both bucket loads issue together; the negative's path is the predictable one | 3.1 |
 
 **B. A naive or AI-generated setup or claim would have misled**
 
 | # | Naive setup / claim | What it would have reported | Caught by, and fix | Evidence |
 | --- | --- | --- | --- | --- |
-| B1 | Bloom bits chosen by double hashing in a block (AI-written) | FPR 0.222% at a 0.1% target | B3-1: the FPR-vs-model test on independent negatives | 5.1 |
-| B2 | Blaming the FPR model when the filter missed it (the AI's diagnosis) | a "model error" hiding a code bug | B3-2: the exact model was checked against a 2-million-trial simulation and differed by 2%; the real bug was B3-3 | 5.1 |
-| B3 | Re-hashing a used-up hash word (AI-written) | bit positions 8 and up identical for every key | B3-3: fresh hash words; 0.0974% against 0.0998% | 5.1 |
-| B4 | Key counts rounded to the nearest 0.95 x 2^p (AI-written) | cuckoo at 47.5% load instead of 95% | B3-4: floor, and a check that every planned size is at 95% load | 1, 5.1 |
-| B5 | The parameter search inside the timed build (AI-written) | Bloom build 2.4x costlier per key at 1M than at 8M keys | B3-6: search moved out, a test and a mutant, all 16 build points remeasured under a rule fixed first | 3.6, 5.1 |
-| B6 | Reporting tail latency at 50% negatives only | the PDF's "tail latency vs. negative-lookup share" missing | A-2: trend stated and `e3_latency_neg.png` drawn | 3.3 |
-| B7 | Comparing cuckoo's build against "a Bloom build" chosen after the data | a verdict that depends on an unstated choice | A-1: per-filter ratios, the choice and the other reading stated | 3.6 |
-| B8 | A latency percentile below the timer's own p99 | a number that measures the timer | R5: such percentiles are named and not interpreted (xor8, 1M keys, 0% negatives) | 2 |
+| B1 | Bloom bits chosen by double hashing in a block (AI-written) | FPR 0.222% at a 0.1% target | B3-1: the FPR-vs-model test on independent negatives | 8.1 |
+| B2 | Blaming the FPR model when the filter missed it (the AI's diagnosis) | a "model error" hiding a code bug | B3-2: the exact model was checked against a 2-million-trial simulation and differed by 2%; the real bug was B3-3 | 8.1 |
+| B3 | Re-hashing a used-up hash word (AI-written) | bit positions 8 and up identical for every key | B3-3: fresh hash words; 0.0974% against 0.0998% | 8.1 |
+| B4 | Key counts rounded to the nearest 0.95 x 2^p (AI-written) | cuckoo at 47.5% load instead of 95% | B3-4: floor, and a check that every planned size is at 95% load | 1, 8.1 |
+| B5 | The parameter search inside the timed build (AI-written) | Bloom build 2.4x costlier per key at 1M than at 8M keys | B3-6: search moved out, a test and a mutant, all 16 build points remeasured under a rule fixed first | 6, 8.1 |
+| B6 | Reporting tail latency at 50% negatives only | the PDF's "tail latency vs. negative-lookup share" missing | A-2: trend stated and `e3_latency_neg.png` drawn | 3.2 |
+| B7 | Comparing cuckoo's build against "a Bloom build" chosen after the data | a verdict that depends on an unstated choice | A-1: per-filter ratios, the choice and the other reading stated | 6 |
+| B8 | A latency percentile below the timer's own p99 | a number that measures the timer | R5: such percentiles are named and not interpreted (xor8, 1M keys, 0% negatives) | 1 |
 | B9 | `$(grep -c FAIL ...)` before reading `$?` in the mutant check | "caught" meaning "output has a FAIL line" | A-6: status saved first | AI-USE |
-| B10 | A ratio quoted without its point | "1.57x" that holds only at 8M keys and 50% negatives | F-1: point named, both ratios given | 3.3 |
+| B10 | A ratio quoted without its point | "1.57x" that holds only at 8M keys and 50% negatives | F-1: point named, both ratios given | 3.2 |
 
 Reproducibility: [README.md](../README.md) lists every command, from the build to the processed CSVs; `tests/test_process.py` regenerates `data/processed/` and RESULTS_TABLES from the raw data and compares the bytes.
 
-## 6. Hypotheses scorecard
+## 9. Hypotheses scorecard
 
 Source: `data/processed/verdicts.csv`.
 
@@ -478,13 +466,13 @@ Of 8 hypotheses, 4 are confirmed and 4 falsified. No verdict changes with
 unflagged repetitions; H3 and H4 cannot be recomputed that way because one
 of their points (xor8, N3, 0% negatives) has only 2 unflagged repetitions.
 
-## 7. Limitations
+## 10. Limitations
 
 - One machine, one sitting. Lookup spreads are high (median 9.7%), and
   one point (xor8, N3, 0% negatives) had 12 of 14 repetitions flagged, so
   H3 and H4 could not be rechecked on unflagged repetitions.
-- No hardware counters: the branch-misprediction explanations in 3.2 and
-  3.5 fit every configuration but are not measured.
+- No hardware counters: the branch-misprediction explanations in 3.1 and
+  5 fit every configuration but are not measured.
 - N2 lookups, latency and builds come from a later extension run
   (`mid.*`) with a median spread of 25.4%, noisier than the main run.
   They locate the cache transitions but are not used for any verdict, and
@@ -495,7 +483,7 @@ of their points (xor8, N3, 0% negatives) has only 2 unflagged repetitions.
 - Cuckoo8 at 95% load failed one build in 7 seeds; how often in general
   would need many more seeds than this design ran.
 
-## 8. Recommendations (from these measurements)
+## 11. Recommendations (from these measurements)
 
 - Static set, throughput first: XOR. It has the lowest space overhead
   (1.23x), the highest batch throughput when its table fits in cache
